@@ -15,3 +15,7 @@ public/penang/audio/
 # upstream, so they are not redistributed here; skills-lock.json pins them).
 .agents/skills/remotion-*
 .claude/skills/remotion-*
+
+# Postcode: the cloned-voice narration lives in the private motion-music repo
+public/postcode/vo/
+public/postcode/bank/
