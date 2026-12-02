@@ -10,6 +10,9 @@ import { IntroV2 } from "./intro-v2/IntroV2";
 import * as Free from "./intro-free/beat.ts";
 import { IntroFree } from "./intro-free/IntroFree";
 import * as V2 from "./intro-v2/timeline.ts";
+import * as PC from "./postcode/beat.ts";
+import { Postcode } from "./postcode/Postcode";
+import { DURATION as PC_DURATION } from "./postcode/timeline.ts";
 import * as SB from "./self-blame/beat.ts";
 import { SelfBlame } from "./self-blame/SelfBlame";
 import { TestComposition } from "./TestComposition";
@@ -49,6 +52,14 @@ export const RemotionRoot: React.FC = () => {
         fps={Free.FPS}
         width={Free.WIDTH}
         height={Free.HEIGHT}
+      />
+      <Composition
+        id="Postcode"
+        component={Postcode}
+        durationInFrames={PC_DURATION}
+        fps={PC.FPS}
+        width={PC.WIDTH}
+        height={PC.HEIGHT}
       />
       <Composition
         id="SelfBlame"

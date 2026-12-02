@@ -17,5 +17,7 @@ public/penang/audio/
 .claude/skills/remotion-*
 
 # Postcode: the cloned-voice narration lives in the private motion-music repo
+public/audio/postcode.wav
 public/postcode/vo/
 public/postcode/bank/
+public/postcode/stems/

@@ -49,6 +49,11 @@
     "fonts:self-blame": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-fonts-self-blame.ts",
     "audio:self-blame": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-audio-self-blame.ts",
     "render:self-blame": "remotion render src/index.ts SelfBlame out/self-blame.mp4 --codec=h264",
-    "check:self-blame": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-self-blame.ts"
+    "check:self-blame": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-self-blame.ts",
+    "prep:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/postcode/prep-vo.ts",
+    "fonts:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-fonts-postcode.ts",
+    "audio:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-audio-postcode.ts",
+    "render:postcode": "remotion render src/index.ts Postcode out/postcode.mp4 --codec=h264",
+    "check:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-postcode.ts"
   }
 }

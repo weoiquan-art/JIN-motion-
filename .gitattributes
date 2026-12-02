@@ -1,0 +1,2 @@
+# Postcode: keep the official table byte-for-byte (its SHA-256 is in the case record)
+docs/cases/2026-12-02-postcode-explainer/data/postcodes.csv -text
