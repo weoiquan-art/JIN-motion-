@@ -1,12 +1,11 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { clamp, fadeOut, inv, lerp, noise1, pop, whip } from "../anim.ts";
-import { STEP } from "../beat.ts";
-import { LABELS } from "../content.ts";
+import { LABELS, STATE_NAMES } from "../content.ts";
 import { EN, MONO, ZH } from "../fonts";
 import { appear, Envelope, Led, Stamp, Tag } from "../parts";
 import { C } from "../theme.ts";
-import { T } from "../timeline.ts";
+import { useTL } from "../tl";
 
 // The sorting machine: a steel panel with a read-out, a red jam lamp and a belt.
 const Panel: React.FC<{ s: number; jam: number; read: string; lit: (i: number) => number; color?: (i: number) => string; label?: string }> = ({
@@ -17,7 +16,9 @@ const Panel: React.FC<{ s: number; jam: number; read: string; lit: (i: number) =
   color,
   label,
 }) => {
-  const blink = jam > 0 ? (Math.floor((s - T.jam) / 5) % 2 === 0 ? 1 : 0.35) * jam : 0;
+  const { T, B, beatNow } = useTL();
+  // the red frame blinks on the 8ths of the music from the JAM beat
+  const blink = jam > 0 ? (Math.floor((beatNow(s) - B.jam) * 2) % 2 === 0 ? 1 : 0.35) * jam : 0;
   const belt = (s * 6) % 60;
   return (
     <>
@@ -54,7 +55,9 @@ const Panel: React.FC<{ s: number; jam: number; read: string; lit: (i: number) =
 // ------------------------------------------------------------------ hook: 39000, which state?
 export const Hook: React.FC = () => {
   const s = useCurrentFrame();
+  const { T, B, plus, beatNow } = useTL();
   const slide = whip(s - T.slideIn, 0.25, 14);
+  const beat = beatNow(s);
   const read = s >= T.scan ? "39000" : "-----";
   const jamT = s - T.jam;
   const jam = jamT < -0.75 ? 0 : s < T.reveal ? 1 : 0;
@@ -64,6 +67,12 @@ export const Hook: React.FC = () => {
   const toPahang = whip(s - T.reveal, 0.4, 10);
   const leaveCards = fadeOut(s - (T.kuantan - 8), 8);
   const fan = s >= T.kuantan - 0.75;
+  // after L03, if the intro has room: the three Pahang letters drop into one bin, one per beat
+  const sortOn = !Number.isNaN(B.sort);
+  const into = (i: number) => (sortOn ? whip(s - plus(B.sort, i), 0, 6) : 0);
+  const binIn = sortOn ? whip(s - plus(B.sort, -0.5), 0.3, 8) : 0;
+  const BIN: [number, number] = [540, 1225];
+  const drop = (x: number, y: number, i: number, dx: number): [number, number] => [lerp(x, BIN[0] + dx, into(i)), lerp(y, BIN[1] - 10, into(i)) - Math.sin(Math.PI * into(i)) * 60];
   return (
     <>
       <Panel
@@ -75,38 +84,45 @@ export const Hook: React.FC = () => {
       />
       {/* the letter on the belt (it moves up into the fan for L03) */}
       <Envelope
-        x={lerp(-320, 540, slide) + shake}
-        y={lerp(580, fan ? 1030 : 580, whip(s - (T.kuantan - 0.75), 0.3, 12)) - 120 * hop}
+        x={drop(lerp(-320, 540, slide) + shake, 0, 1, 0)[0]}
+        y={drop(0, lerp(580, fan ? 1030 : 580, whip(s - (T.kuantan - 0.75), 0.3, 12)) - 120 * hop, 1, 0)[1]}
         w={fan ? lerp(440, 300, whip(s - T.kuantan, 0.3, 12)) : 440}
+        scale={lerp(1, 0.42, into(1))}
         code="39000"
         hi={s >= T.scan ? 1 : 0}
         hiColor={s >= T.reveal ? C.mint : C.amber}
         rot={jam > 0 ? -3 * hop : 0}
+        opacity={into(1) >= 1 ? 0 : 1}
       >
         {/* scanner beam */}
         {s >= T.scan && s < T.scan + 14 ? <div style={{ position: "absolute", left: scanX, top: 0, width: 6, height: "100%", background: C.red, boxShadow: `0 0 24px ${C.red}` }} /> : null}
       </Envelope>
       {s >= T.reveal ? (
-        <Stamp at={T.reveal} s={s} zh={LABELS.stamp.zh} en={LABELS.stamp.en} color={C.mint} x={fan ? 560 : 600} y={fan ? 985 : 560} size={fan ? 28 : 50} />
+        <div style={{ opacity: 1 - into(1) }}>
+          <Stamp at={T.reveal} s={s} zh={LABELS.stamp.zh} en={LABELS.stamp.en} color={C.mint} x={fan ? 560 : 600} y={fan ? 985 : 560} size={fan ? 28 : 50} />
+        </div>
       ) : null}
       {/* JAM */}
       {jam > 0 ? <Tag x={540} y={236} zh={LABELS.jam.zh} en={LABELS.jam.en} color={C.red} border={C.red} bg="rgba(40,8,8,0.92)" size={52} scale={appear(s, T.jam, 1.6, 8).k} /> : null}
       {/* the three guesses */}
       {s < T.kuantan
         ? LABELS.quiz.map((q, i) => {
-            const a = appear(s, T.quiz + i * STEP, 1.3, 8);
+            const a = appear(s, plus(B.quiz, 0.5 * i), 1.3, 8);
             const picked = i === 1 && s >= T.reveal;
             const guessed = i === 0 && s >= T.perak;
             const wrong = i === 0 && s >= T.reveal;
-            const col = picked ? C.mint : guessed && !wrong ? C.amber : C.ink;
+            // between the question and the JAM the machine "tries" each state, one per beat
+            const k = Math.floor(beat) - Math.ceil(B.quiz + 1.5);
+            const trying = s >= plus(Math.ceil(B.quiz + 1.5), 0) && s < T.jam && ((k % 3) + 3) % 3 === i;
+            const col = picked ? C.mint : (guessed && !wrong) || trying ? C.amber : C.ink;
             return (
               <div key={i} style={{ position: "absolute", left: 210 + i * 330 - 140, top: 840, width: 280, opacity: a.o * leaveCards * (wrong ? 0.45 : 1), transform: `scale(${a.k * (picked ? 1 + 0.08 * toPahang : 1)})` }}>
                 <div
                   style={{
                     height: 170,
                     borderRadius: 26,
-                    border: `4px solid ${picked ? C.mint : guessed && !wrong ? C.amber : "rgba(255,255,255,0.18)"}`,
-                    background: picked ? "rgba(63,224,181,0.12)" : "rgba(255,255,255,0.04)",
+                    border: `4px solid ${picked ? C.mint : (guessed && !wrong) || trying ? C.amber : "rgba(255,255,255,0.18)"}`,
+                    background: picked ? "rgba(63,224,181,0.12)" : trying ? "rgba(255,181,71,0.14)" : "rgba(255,255,255,0.04)",
                     textAlign: "center",
                     paddingTop: 26,
                   }}
@@ -126,14 +142,25 @@ export const Hook: React.FC = () => {
       {fan ? (
         <>
           <Tag x={540} y={820} zh={LABELS.samePahang.zh} en={LABELS.samePahang.en} color={C.mint} border="rgba(63,224,181,0.5)" size={34} scale={appear(s, T.kuantan, 1, 8).k} opacity={pop(s - T.kuantan)} />
-          <Envelope x={200} y={1030} w={300} code="25503" hi={1} hiColor={C.sky} scale={appear(s, T.kuantan, 1.2, 9).k} opacity={pop(s - T.kuantan)} rot={-4} />
-          <Envelope x={880} y={1030} w={300} code="69000" hi={1} hiColor={C.red} scale={appear(s, T.genting, 1.2, 9).k} opacity={pop(s - T.genting)} rot={4} />
+          {sortOn && s >= plus(B.sort, -0.5) - 0.75 ? (
+            <div style={{ position: "absolute", left: BIN[0] - 270, top: BIN[1] - 70 + (1 - binIn) * 260, width: 540, height: 150, borderRadius: 24, border: `4px solid ${C.mint}`, background: "rgba(63,224,181,0.10)", opacity: pop(s - plus(B.sort, -0.5), 4) }}>
+              <div style={{ position: "absolute", left: 26, top: 18, fontFamily: ZH, fontSize: 40, fontWeight: 900, color: C.mint }}>{STATE_NAMES["MY-06"].zh}</div>
+              <div style={{ position: "absolute", left: 28, top: 72, fontFamily: EN, fontSize: 22, fontWeight: 700, color: C.sub, letterSpacing: 3 }}>{STATE_NAMES["MY-06"].en.toUpperCase()}</div>
+              {["25", "39", "69"].map((c, i) => (
+                <div key={c} style={{ position: "absolute", left: 230 + i * 100, top: 34, fontFamily: EN, fontSize: 64, fontWeight: 900, color: [C.sky, C.amber, C.red][i], opacity: pop(s - plus(B.sort, i) - 3, 3), transform: `scale(${1.5 - 0.5 * whip(s - plus(B.sort, i) - 3, 0.4, 6)})` }}>
+                  {c}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <Envelope x={drop(200, 1030, 0, -40)[0]} y={drop(200, 1030, 0, -40)[1]} w={300} code="25503" hi={1} hiColor={C.sky} scale={appear(s, T.kuantan, 1.2, 9).k * lerp(1, 0.42, into(0))} opacity={pop(s - T.kuantan) * (into(0) >= 1 ? 0 : 1)} rot={-4 * (1 - into(0))} />
+          <Envelope x={drop(880, 1030, 2, 40)[0]} y={drop(880, 1030, 2, 40)[1]} w={300} code="69000" hi={1} hiColor={C.red} scale={appear(s, T.genting, 1.2, 9).k * lerp(1, 0.42, into(2))} opacity={pop(s - T.genting) * (into(2) >= 1 ? 0 : 1)} rot={4 * (1 - into(2))} />
           {[
             { x: 200, at: T.kuantan, l: LABELS.kuantan },
             { x: 540, at: T.kuantan, l: LABELS.cameron },
             { x: 880, at: T.genting, l: LABELS.genting },
-          ].map(({ x, at, l }) => (
-            <div key={l.en} style={{ position: "absolute", left: x - 150, width: 300, top: 1140, textAlign: "center", opacity: pop(s - at) }}>
+          ].map(({ x, at, l }, i) => (
+            <div key={l.en} style={{ position: "absolute", left: x - 150, width: 300, top: 1140, textAlign: "center", opacity: pop(s - at) * (1 - into(i)) }}>
               <div style={{ fontFamily: ZH, fontSize: 32, fontWeight: 800, color: C.ink }}>{l.zh}</div>
               <div style={{ fontFamily: EN, fontSize: 20, color: C.sub }}>{l.en}</div>
             </div>
@@ -147,6 +174,7 @@ export const Hook: React.FC = () => {
 // ------------------------------------------------------------------ machines read digits
 export const Ocr: React.FC = () => {
   const s = useCurrentFrame();
+  const { T, B, plus } = useTL();
   const intro = appear(s, T.ocr, 0.6, 9);
   const wob = (k: number) => noise1(s * 0.5, k) * 10;
   const zip = s >= T.smooth ? ((s - T.smooth) * 70) % 1400 : 0;
@@ -162,7 +190,7 @@ export const Ocr: React.FC = () => {
       {/* row 2: digits, boxed one by one */}
       <div style={{ position: "absolute", left: 120, top: 690, width: 840, height: 250, borderRadius: 28, background: "#0d1526", border: "3px solid rgba(255,255,255,0.12)" }}>
         {[..."39000"].map((d, i) => {
-          const at = T.digits + i * STEP;
+          const at = plus(B.digits, 0.25 * i); // one digit per 16th
           const k = pop(s - at, 3);
           return (
             <div key={i} style={{ position: "absolute", left: 95 + i * 135, top: 45, width: 110, height: 160 }}>
@@ -186,6 +214,7 @@ export const Ocr: React.FC = () => {
 // ------------------------------------------------------------------ first two digits ≠ state line
 export const NotEqual: React.FC = () => {
   const s = useCurrentFrame();
+  const { T, B, plus } = useTL();
   const a = appear(s, T.neq, 1.4, 10);
   const [left, right] = LABELS.neq.zh.split("≠");
   return (
@@ -195,7 +224,7 @@ export const NotEqual: React.FC = () => {
       </div>
       <div style={{ fontFamily: EN, fontWeight: 600, fontSize: 40, color: C.sub, marginTop: 20 }}>{LABELS.neq.en}</div>
       {RECAP.map((r, i) => {
-        const at = T.neq + STEP * (2 + i);
+        const at = plus(B.neq, 0.5 * (1 + i)); // one card per half beat after the slam
         const k = appear(s, at, 1.2, 8);
         return (
           <div key={r.code} style={{ position: "absolute", left: 90 + (i % 2) * 460, top: 300 + Math.floor(i / 2) * 230, width: 440, opacity: pop(s - at), transform: `scale(${k.k})` }}>
@@ -220,21 +249,27 @@ const RECAP = [
 // ------------------------------------------------------------------ what are yours?
 export const Bait: React.FC = () => {
   const s = useCurrentFrame();
+  const { T, B, beatNow } = useTL();
   const a = appear(s, T.bait, 1, 10);
   const codes = ["01", "25", "39", "50", "88", "98"];
-  const k = Math.floor(Math.max(0, s - T.bait) / 10) % codes.length;
-  const lamp = s >= T.jamQ - 0.75 ? Math.exp(-Math.max(0, s - T.jamQ) / 10) : 0;
-  const cursor = Math.floor(s / 10) % 2 === 0;
+  const beat = beatNow(s);
+  // the read-out runs through some first-two-digits on the 8ths of the music
+  const k = Math.max(0, Math.floor((beat - B.bait) * 2)) % codes.length;
+  // "卡件" on its beat: the red frame and lamp, then they blink on 8ths for a bar
+  const jamT = beat - B.jamQ;
+  const lamp = s >= T.jamQ - 0.75 ? (jamT < 4 ? (Math.floor(Math.max(0, jamT) * 2) % 2 === 0 ? 1 : 0.35) : Math.exp(-(jamT - 4) * 2)) : 0;
+  const cursor = Math.floor(beat * 2) % 2 === 0;
   return (
     <>
       <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, opacity: a.o }}>
         <rect x={190} y={240} width={700} height={170} rx={22} fill="#060b16" stroke={lamp > 0.3 ? C.red : "rgba(255,255,255,0.1)"} strokeWidth={lamp > 0.3 ? 8 : 3} />
-        <Led x={540} y={325} text={`${codes[k]}000`} h={112} lit={(i) => (i < 2 ? 1 : 0.3)} />
+        <Led x={540} y={325} text={s >= T.jamQ - 0.75 ? "-----" : `${codes[k]}000`} h={112} lit={(i) => (i < 2 ? 1 : 0.3)} color={() => (lamp > 0.3 ? C.red : C.amber)} />
         <circle cx={930} cy={260} r={20} fill={lamp > 0.3 ? C.red : "#3a1a1a"} />
       </svg>
       <Envelope x={540} y={760} w={620} code="00000" blank cursor={cursor} scale={a.k} opacity={a.o} />
       <Tag x={540} y={1050} zh={LABELS.yours.zh} en={LABELS.yours.en} size={40} scale={appear(s, T.bait, 1, 8).k} opacity={a.o} />
       <Tag x={540} y={1190} zh={LABELS.comments.zh} en={LABELS.comments.en} size={36} color={C.mint} border="rgba(63,224,181,0.6)" scale={appear(s, T.comments, 1.3, 9).k} opacity={pop(s - T.comments)} />
+      {s >= T.jamQ - 0.75 ? <Tag x={540} y={236} zh={LABELS.jam.zh} en={LABELS.jam.en} color={C.red} border={C.red} bg="rgba(40,8,8,0.92)" size={44} scale={appear(s, T.jamQ, 1.6, 8).k} opacity={Math.min(1, lamp + 0.2)} /> : null}
     </>
   );
 };
@@ -242,6 +277,7 @@ export const Bait: React.FC = () => {
 // ------------------------------------------------------------------ outro: the code behind it
 export const Outro: React.FC = () => {
   const s = useCurrentFrame();
+  const { T, B, plus, beatNow } = useTL();
   const a = appear(s, T.outro, 0.8, 10);
   const hit = s >= T.final - 0.75 ? Math.exp(-Math.max(0, s - T.final) / 8) : 0;
   return (
@@ -252,12 +288,12 @@ export const Outro: React.FC = () => {
             <div key={c} style={{ width: 18, height: 18, borderRadius: 9, background: c, opacity: 0.8 }} />
           ))}
         </div>
-        {/* a blinking cursor (on 8ths) until the first line is typed */}
+        {/* a blinking cursor (on the 8ths of the music) until the first line is typed */}
         {s < T.code - 0.75 ? (
-          <div style={{ position: "absolute", left: 40, top: 84, width: 16, height: 36, background: C.mint, opacity: Math.floor((s - T.outro) / 10) % 2 === 0 ? 0.9 : 0.15 }} />
+          <div style={{ position: "absolute", left: 40, top: 84, width: 16, height: 36, background: C.mint, opacity: Math.floor((beatNow(s) - B.outro) * 2) % 2 === 0 ? 0.9 : 0.15 }} />
         ) : null}
         {LABELS.code.map((line, i) => {
-          const at = T.code + i * 10;
+          const at = plus(B.code, 0.5 * i); // one line per half beat
           return (
             <div key={i} style={{ fontFamily: MONO, fontSize: 31, lineHeight: 1.7, color: line.startsWith("//") ? C.mint : C.ink, opacity: pop(s - at), whiteSpace: "pre" }}>
               {line}

@@ -17,7 +17,7 @@ import { OUTRO, VO } from "../../src/postcode/content.ts";
 
 const RATE = 4.8;
 type Chunk = { n: number; startMs: number; endMs: number };
-type Timing = { durMs: number; chunks: Chunk[]; real: boolean; file: string | null };
+type Timing = { durMs: number; chunks: Chunk[]; pauses: [number, number][]; onsetMs: number; real: boolean; file: string | null };
 
 // Spoken units: one per CJK character and one per digit (postcodes and years
 // are read digit by digit); punctuation, spaces and quotes count nothing.
@@ -60,7 +60,58 @@ const fromCaptions = (mp3: string, json: string, zh: string): Timing => {
     from = k + u.length;
   }
   at.forEach((k, i) => (chunks[i].n = (i + 1 < at.length ? at[i + 1] : all.length) - k));
-  return { durMs: Math.round(duration(mp3)), chunks, real: true, file: mp3.replace(/^public\//, "") };
+  // the first chunk starts where the voice does (lines are placed by their first word)
+  const onsetMs = onsetOf(mp3);
+  chunks[0].startMs = Math.min(chunks[0].endMs, Math.max(chunks[0].startMs, onsetMs));
+  return { durMs: Math.round(duration(mp3)), chunks, pauses: pausesOf(mp3), onsetMs, real: true, file: mp3.replace(/^public\//, "") };
+};
+
+// Pauses inside a line (for cutting it into blocks the timeline can place on separate
+// beats): stretches ≥ 60 ms where the 5 ms RMS stays 35 dB under the line's 95th
+// percentile, not counting the silence before the first word or after the last.
+// Where the voice really starts (the first 5 ms over 30 dB under the line's 95th percentile):
+// the voice tool's first caption chunk says 0 ms, but the recordings start 15–150 ms in.
+const onsetOf = (mp3: string): number => {
+  const b = execFileSync("ffmpeg", ["-v", "error", "-i", mp3, "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
+  const x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const hop = 240;
+  const dbs: number[] = [];
+  for (let i = 0; i + hop <= x.length; i += hop) {
+    let s = 0;
+    for (let j = i; j < i + hop; j++) s += x[j] * x[j];
+    dbs.push(10 * Math.log10(s / hop + 1e-12));
+  }
+  const sorted = [...dbs].sort((p, q) => p - q);
+  const thr = sorted[Math.floor(sorted.length * 0.95)] - 30;
+  const k = dbs.findIndex((d) => d >= thr);
+  return Math.max(0, k) * 5;
+};
+
+const pausesOf = (mp3: string): [number, number][] => {
+  const b = execFileSync("ffmpeg", ["-v", "error", "-i", mp3, "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
+  const x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const hop = 240;
+  const dbs: number[] = [];
+  for (let i = 0; i + hop <= x.length; i += hop) {
+    let s = 0;
+    for (let j = i; j < i + hop; j++) s += x[j] * x[j];
+    dbs.push(10 * Math.log10(s / hop + 1e-12));
+  }
+  const sorted = [...dbs].sort((p, q) => p - q);
+  const thr = sorted[Math.floor(sorted.length * 0.95)] - 35;
+  const out: [number, number][] = [];
+  let k = 0;
+  while (k < dbs.length) {
+    if (dbs[k] >= thr) {
+      k++;
+      continue;
+    }
+    let j = k;
+    while (j < dbs.length && dbs[j] < thr) j++;
+    if (k > 0 && j < dbs.length && (j - k) * 5 >= 60) out.push([k * 5, j * 5]);
+    k = j;
+  }
+  return out;
 };
 
 const placeholder = (tts: string): Timing => {
@@ -73,7 +124,7 @@ const placeholder = (tts: string): Timing => {
     chunks.push({ n, startMs: Math.round(t), endMs: Math.round(t + d) });
     t += d + 120; // a short breath at the comma
   }
-  return { durMs: Math.round(t - 120), chunks, real: false, file: null };
+  return { durMs: Math.round(t - 120), chunks, pauses: [], onsetMs: 0, real: false, file: null };
 };
 
 const lines: Record<string, Timing> = {};

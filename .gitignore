@@ -18,6 +18,7 @@ public/penang/audio/
 
 # Postcode: the cloned-voice narration lives in the private motion-music repo
 public/audio/postcode.wav
+public/audio/postcode-*.wav
 public/postcode/vo/
 public/postcode/bank/
 public/postcode/stems/

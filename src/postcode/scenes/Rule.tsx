@@ -5,12 +5,13 @@ import { LABELS } from "../content.ts";
 import { EN } from "../fonts";
 import { appear, Tag } from "../parts";
 import { C } from "../theme.ts";
-import { T } from "../timeline.ts";
+import { useTL } from "../tl";
 
 // The BGM drops: "43000" (the UPU example) slams down, then the first two digits
 // are bracketed as the delivery area and the last three as the main delivery office.
 export const Rule: React.FC = () => {
   const s = useCurrentFrame();
+  const { T } = useTL();
   const slam = 1.7 - 0.7 * whip(s - T.rule, 0.5, 9);
   const flash = s >= T.rule - 0.75 ? Math.exp(-Math.max(0, s - T.rule) / 5) : 0;
   const area = whip(s - T.area, 0, 7);

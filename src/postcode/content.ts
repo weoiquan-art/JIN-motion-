@@ -1,7 +1,8 @@
 // Postcode 片中旁白、字幕和画面上的所有文字（中英双语）都在这里。
 //
 // 旁白（L01–L11）由 JIN 的克隆音色生成：tts 字段是送去生成的文字，
-// `[邮编:39000]` 表示逐位读（三九零零零）。片尾用音频库里现成的
+// `[邮编:39000]` 表示逐位读（三九零零零）；读音不对的词在 tts 里换成同音字，字幕不变
+// （L03 的“冠丹”、L11 的“咔件”）。片尾用音频库里现成的
 // outro_behind_code_style_010。每句话的出处见
 // docs/cases/2026-12-02-postcode-explainer/case.md。
 // 改完文字之后：
@@ -16,7 +17,8 @@ export const VO: VoLine[] = [
   // 钩子：一个邮编，三个州的猜测
   { id: "L01", zh: "邮编 39000，你猜是哪一州？", tts: "邮编[邮编:39000]，你猜是哪一州？", en: "Postcode 39000. Which state is it?" },
   { id: "L02", zh: "看号码像霹雳，其实是彭亨的金马仑。", tts: "看号码像霹雳，其实是彭亨的金马仑。", en: "It looks like Perak, but it's Cameron Highlands in Pahang." },
-  { id: "L03", zh: "同一个彭亨，关丹是 25 开头，云顶却是 69。", tts: "同一个彭亨，关丹是二五开头，云顶却是六九。", en: "Same state: Kuantan starts with 25, Genting Highlands with 69." },
+  // tts "冠丹": the voice read 关丹 as "管丹" (third tone); the caption keeps 关丹 (JIN, 2026-12-02)
+  { id: "L03", zh: "同一个彭亨，关丹是 25 开头，云顶却是 69。", tts: "同一个彭亨，冠丹是二五开头，云顶却是六九。", en: "Same state: Kuantan starts with 25, Genting Highlands with 69." },
   // 这套号码怎么来的
   { id: "L04", zh: "1976 年，全马还只有吉隆坡有邮编。", tts: "一九七六年，全马还只有吉隆坡有邮编。", en: "In 1976, only Kuala Lumpur had postcodes." },
   { id: "L05", zh: "新上任的邮政总监找上法国邮政，对方派来一位官员，帮全国编号。", tts: "新上任的邮政总监找上法国邮政，对方派来一位官员，帮全国编号。", en: "The new postal chief turned to France, which sent an officer to help number the whole country." },
@@ -29,7 +31,8 @@ export const VO: VoLine[] = [
   { id: "L09", zh: "可派送区不等于州界：彭亨的福隆港是 49 开头，吉打有个小镇用 34950，混在霹雳 34 开头的号码里。", tts: "可派送区不等于州界：彭亨的福隆港是四九开头，吉打有个小镇用[邮编:34950]，混在霹雳三四开头的号码里。", en: "But delivery areas aren't state lines: Fraser's Hill in Pahang starts with 49, and a Kedah town uses 34950, right among Perak's 34s." },
   { id: "L10", zh: "所以只看前两位猜州，不一定准。", tts: "所以只看前两位猜州，不一定准。", en: "So the first two digits don't always tell you the state." },
   // 评论区引子
-  { id: "L11", zh: "你家邮编前两位是多少？评论区报出来，看看会不会让分拣机卡件。", tts: "你家邮编前两位是多少？评论区报出来，看看会不会让分拣机卡件。", en: "What are your first two digits? Tell us in the comments. Would your letter jam the machine?" },
+  // tts "咔件": the voice read 卡件 as "恰件"; the caption keeps 卡件 (JIN, 2026-12-02)
+  { id: "L11", zh: "你家邮编前两位是多少？评论区报出来，看看会不会让分拣机卡件。", tts: "你家邮编前两位是多少？评论区报出来，看看会不会让分拣机咔件。", en: "What are your first two digits? Tell us in the comments. Would your letter jam the machine?" },
 ];
 
 // 画面上的标签（不读出来）。

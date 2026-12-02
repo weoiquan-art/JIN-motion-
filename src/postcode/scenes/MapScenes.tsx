@@ -1,7 +1,6 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { clamp, easeInOut, easeOut, inv, lerp, mix, pop, whip } from "../anim.ts";
-import { FRAMES_PER_BEAT, STEP } from "../beat.ts";
 import { LABELS, PLACES, STATE_NAMES } from "../content.ts";
 import { EN, ZH } from "../fonts";
 
@@ -9,7 +8,8 @@ import { MapCam, MapView, Pin, placeXY, STATE_BY_ID, toScreen } from "../MapView
 import { appear, Led, Stamp, Tag } from "../parts";
 import { POSTCODES } from "../postcodes.ts";
 import { C, routeColor } from "../theme.ts";
-import { ROUTE, T } from "../timeline.ts";
+import { ROUTE_RUNS, type Timeline } from "../timeline.ts";
+import { useTL } from "../tl";
 
 // Camera framings (world px, see geo.ts) and moves between them.
 const PEN: MapCam = { x: 12, y: 10, z: 0.72 };
@@ -25,7 +25,7 @@ const camAt = (s: number, start: MapCam, moves: Move[]): MapCam => {
   }
   return { x: cur.x, y: cur.y, z: Math.exp(cur.z) };
 };
-export const MAP_MOVES = [T.sea, T.except, T.kedah];
+export const mapMoves = (tl: Timeline) => [tl.T.sea, tl.T.except, tl.T.kedah];
 
 const anchor = (id: string) => STATE_BY_ID[id].anchor as [number, number];
 
@@ -33,8 +33,15 @@ const anchor = (id: string) => STATE_BY_ID[id].anchor as [number, number];
 // ------------------------------------------------------------------ 1976: only KL had postcodes
 export const Y1976: React.FC = () => {
   const s = useCurrentFrame();
-  const cam = { ...PEN, z: PEN.z * (1 + 0.04 * easeInOut(inv(T.y1976, T.ocr, s))) };
-  const year = s < T.y1976 + 10 ? String(2026 - 10 * Math.min(5, Math.floor(Math.max(0, s - T.y1976) / 2))) : "1976";
+  const { T, B, ROUTE, plus, beatNow } = useTL();
+  // the drop: the map whips in from close up (fastest on the drop frame), then drifts in
+  const punch = whip(s - T.y1976, 0.15, 10);
+  const cam = { ...PEN, z: PEN.z * lerp(1.55, 1, punch) * (1 + 0.04 * easeInOut(inv(T.y1976, T.ocr, s))) };
+  // the year rolls back in four steps between the drop and the voice's "1976", which it lands on
+  const YEARS = ["2026", "2014", "2002", "1989", "1976"];
+  const rollStep = (B.year - B.y1976) / (YEARS.length - 1);
+  const year = YEARS[Math.max(0, Math.min(YEARS.length - 1, Math.floor((beatNow(s) - B.y1976) / rollStep + 1e-6)))];
+  const flip = whip(s - plus(B.y1976, rollStep * Math.max(0, Math.min(YEARS.length - 1, Math.floor((beatNow(s) - B.y1976) / rollStep + 1e-6)))), 0, 4);
   const kl = placeXY(PLACES.kualaLumpur);
   const klS = toScreen(cam, kl);
   // the French officer's letter is thrown in at the west edge on "法国邮政" (fastest on
@@ -42,10 +49,12 @@ export const Y1976: React.FC = () => {
   const fly = whip(s - T.france, 0, 22);
   // starts under the director-general's card (y 420), so the arc never crosses it
   const flyP: [number, number] = [lerp(70, klS[0], fly), lerp(640, klS[1], fly) - Math.sin(Math.PI * fly) * 180];
+  // "全国编号": the states light in route order, in four groups on the 16ths
   const wave = (id: string) => {
     const i = ROUTE.findIndex((r) => r.geo === id);
-    return pop(s - (T.nation + Math.max(0, i) * 1), 6);
+    return pop(s - plus(B.nation, 0.25 * Math.floor((Math.max(0, i) * 4) / ROUTE.length)), 6);
   };
+  const pulse = beatNow(s) - Math.floor(beatNow(s));
   return (
     <>
       <MapView
@@ -56,11 +65,13 @@ export const Y1976: React.FC = () => {
           stroke: "rgba(255,230,190,0.22)",
         })}
       >
-        {/* pin pulses restart on every beat of the BGM (frames ≡ 0 mod 20) */}
-        <Pin p={kl} z={cam.z} color={C.amber} k={pop(s - T.kl)} pulse={(s % FRAMES_PER_BEAT) / FRAMES_PER_BEAT} />
+        {/* the pin's ring restarts on every beat of the music */}
+        <Pin p={kl} z={cam.z} color={C.amber} k={pop(s - T.kl)} pulse={pulse} />
       </MapView>
       <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
-        <Led x={540} y={205} text={year} h={96} color={() => "#ffcf87"} />
+        <g transform={`translate(0 ${205 * (1 - lerp(0.55, 1, flip))}) scale(1 ${lerp(0.55, 1, flip)})`}>
+          <Led x={540} y={205} text={year} h={96} color={() => "#ffcf87"} />
+        </g>
       </svg>
       <Tag x={250} y={klS[1] + 110} zh={LABELS.onlyKL.zh} en={LABELS.onlyKL.en} color={C.amber} border="rgba(255,181,71,0.5)" size={30} scale={appear(s, T.kl, 1.2, 8).k} opacity={pop(s - T.kl)} />
       <Tag x={290} y={420} zh={LABELS.dgName} en={LABELS.dg.zh + " · " + LABELS.dg.en} size={34} scale={appear(s, T.dg, 1, 8).k} opacity={pop(s - T.dg)} />
@@ -77,23 +88,24 @@ export const Y1976: React.FC = () => {
 
 // ------------------------------------------------------------------ the route 01 → 98
 const routePoint = (i: number): [number, number] => {
-  const r = ROUTE[i];
+  const r = ROUTE_RUNS[i];
   const a = anchor(r.geo);
   // the second visit to Selangor (63–64, 68) is drawn a little east of the first
-  const again = ROUTE.slice(0, i).some((q) => q.geo === r.geo);
+  const again = ROUTE_RUNS.slice(0, i).some((q) => q.geo === r.geo);
   return again ? [a[0] + 55, a[1] + 40] : a;
 };
-const NODES = ROUTE.map((_, i) => routePoint(i));
+const NODES = ROUTE_RUNS.map((_, i) => routePoint(i));
 
 export const Route: React.FC = () => {
   const s = useCurrentFrame();
+  const { T, B, ROUTE, clock, beatNow } = useTL();
   // a push-in after the cut that settles on "最北" (so Perlis lighting up is the only
-  // change on that frame), then the sea crossing
+  // change on that frame), then the sea crossing: a whip that takes one beat
   const push = easeOut(inv(T.route, T.north, s));
-  const cam = camAt(s, { ...PEN, z: PEN.z * lerp(0.88, 1, push) }, [{ f: T.sea, to: ALL, dur: 24 }]);
+  const cam = camAt(s, { ...PEN, z: PEN.z * lerp(0.88, 1, push) }, [{ f: T.sea, to: ALL, dur: Math.round(clock.fpb * 1.25) }]);
   // "最北": Perlis outlined in amber until its run lights up as 01
   const north = s < T.r01 - 0.75 ? pop(s - T.north) : 0;
-  const waiting = s < T.r01 - 0.75 ? (Math.floor((s - T.route) / 10) % 2 === 0 ? 1 : 0.3) : 1;
+  const waiting = s < T.r01 - 0.75 ? (Math.floor((beatNow(s) - B.route) * 2) % 2 === 0 ? 1 : 0.3) : 1;
   const litAt = (id: string) => {
     const i = ROUTE.findIndex((r) => r.geo === id);
     return i < 0 ? Infinity : ROUTE[i].f;
@@ -112,6 +124,8 @@ export const Route: React.FC = () => {
   const ks = toScreen(cam, kangar);
   const ms = toScreen(cam, miri);
   const seg = cur >= 0 ? ROUTE[cur] : null;
+  // the read-out flips (a quick vertical squash) every time a run lights
+  const flip = cur >= 0 ? whip(s - ROUTE[cur].f, 0, 4) : 1;
   return (
     <>
       <MapView
@@ -133,14 +147,16 @@ export const Route: React.FC = () => {
       <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
         <rect x={250} y={150} width={580} height={150} rx={22} fill="#060b16" stroke="rgba(255,255,255,0.12)" strokeWidth={3} />
         {/* the run's first prefix, except where the voice names its last one ("柔佛的 86", "砂拉越的 98") */}
-        <Led
-          x={430}
-          y={225}
-          text={seg ? (seg.f === T.r86 || seg.f === T.r98 ? seg.prefixes[seg.prefixes.length - 1] : seg.prefixes[0]) : "--"}
-          h={100}
-          lit={() => waiting}
-          color={() => (cur >= 0 ? routeColor(cur, ROUTE.length) : C.amber)}
-        />
+        <g transform={`translate(0 ${225 * (1 - lerp(0.5, 1, flip))}) scale(1 ${lerp(0.5, 1, flip)})`}>
+          <Led
+            x={430}
+            y={225}
+            text={seg ? (seg.f === T.r86 || seg.f === T.r98 ? seg.prefixes[seg.prefixes.length - 1] : seg.prefixes[0]) : "--"}
+            h={100}
+            lit={() => waiting}
+            color={() => (cur >= 0 ? routeColor(cur, ROUTE.length) : C.amber)}
+          />
+        </g>
       </svg>
       {seg ? (
         <div style={{ position: "absolute", left: 540, top: 180, width: 280, lineHeight: 1.15 }}>
@@ -161,16 +177,20 @@ export const Route: React.FC = () => {
 // ------------------------------------------------------------------ exceptions: highlands and one Kedah town
 export const Except: React.FC = () => {
   const s = useCurrentFrame();
+  const { T, B, ROUTE, clock, plus, beatNow } = useTL();
+  const move = Math.round(clock.fpb * 1.25);
   const cam = camAt(s, ALL, [
-    { f: T.except, to: HIGH, dur: 24 },
-    { f: T.kedah, to: BORDER, dur: 24 },
+    { f: T.except, to: HIGH, dur: move },
+    { f: T.kedah, to: BORDER, dur: move },
   ]);
   const inHigh = s < T.kedah;
   const pins = [
-    { p: placeXY(PLACES.cameron), code: "39", l: LABELS.cameron, at: T.except + STEP * 2 },
-    { p: placeXY(PLACES.genting), code: "69", l: LABELS.genting, at: T.except + STEP * 4 },
+    { p: placeXY(PLACES.cameron), code: "39", l: LABELS.cameron, at: plus(B.except, 0.5) },
+    { p: placeXY(PLACES.genting), code: "69", l: LABELS.genting, at: plus(B.except, 1) },
     { p: placeXY(PLACES.fraser), code: "49", l: LABELS.fraser, at: T.fraser },
   ];
+  // pin rings restart every two beats of the music
+  const pulse2 = (beatNow(s) / 2) % 1;
   const bb = placeXY(PLACES.bandarBaru);
   const runRows = POSTCODES.perak34.filter((r) => ["34000", "34200", "34300", "34900"].includes(r.postcode));
   const guest = POSTCODES.guests[0];
@@ -187,8 +207,8 @@ export const Except: React.FC = () => {
         }}
         neighbours={0.6}
       >
-        {inHigh ? pins.map((q) => <Pin key={q.code} p={q.p} z={cam.z} color={C.red} k={pop(s - q.at)} pulse={(s % (2 * FRAMES_PER_BEAT)) / (2 * FRAMES_PER_BEAT)} />) : null}
-        {!inHigh ? <Pin p={bb} z={cam.z} color={C.red} k={pop(s - T.n34950)} pulse={(s % (2 * FRAMES_PER_BEAT)) / (2 * FRAMES_PER_BEAT)} /> : null}
+        {inHigh ? pins.map((q) => <Pin key={q.code} p={q.p} z={cam.z} color={C.red} k={pop(s - q.at)} pulse={pulse2} />) : null}
+        {!inHigh ? <Pin p={bb} z={cam.z} color={C.red} k={pop(s - T.n34950)} pulse={pulse2} /> : null}
       </MapView>
       {inHigh ? (
         <>
@@ -212,7 +232,7 @@ export const Except: React.FC = () => {
           {/* the run of Perak 34xxx codes with one Kedah town at its end */}
           <div style={{ position: "absolute", left: 70, top: 930, width: 560 }}>
             {[...runRows, guest].map((r, i) => {
-              const at = i < runRows.length ? T.kedah + STEP * (2 + i) : T.n34950;
+              const at = i < runRows.length ? plus(B.kedah, 0.5 * (1 + i)) : T.n34950;
               const isGuest = i === runRows.length;
               return (
                 <div key={r.postcode} style={{ display: "flex", alignItems: "baseline", gap: 18, height: 62, opacity: pop(s - at), transform: `translateX(${(1 - whip(s - at, 0, 6)) * -40}px)` }}>

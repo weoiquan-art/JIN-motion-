@@ -53,7 +53,8 @@
     "prep:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/postcode/prep-vo.ts",
     "fonts:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-fonts-postcode.ts",
     "audio:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-audio-postcode.ts",
-    "render:postcode": "remotion render src/index.ts Postcode out/postcode.mp4 --codec=h264",
+    "render:postcode-eleven": "remotion render src/index.ts PostcodeEleven out/postcode-eleven.mp4 --codec=h264",
+    "render:postcode-classic": "remotion render src/index.ts PostcodeClassic out/postcode-classic-bgm.mp4 --codec=h264",
     "check:postcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-postcode.ts"
   }
 }

@@ -9,7 +9,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 2,
-     "startMs": 0,
+     "startMs": 175,
      "endMs": 569
     },
     {
@@ -23,6 +23,13 @@ export const VO_TIMING = {
      "endMs": 3015
     }
    ],
+   "pauses": [
+    [
+     2740,
+     2815
+    ]
+   ],
+   "onsetMs": 175,
    "real": true,
    "file": "postcode/vo/vo_L01.mp3"
   },
@@ -31,7 +38,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 6,
-     "startMs": 0,
+     "startMs": 60,
      "endMs": 1319
     },
     {
@@ -45,6 +52,13 @@ export const VO_TIMING = {
      "endMs": 3710
     }
    ],
+   "pauses": [
+    [
+     3400,
+     3470
+    ]
+   ],
+   "onsetMs": 60,
    "real": true,
    "file": "postcode/vo/vo_L02.mp3"
   },
@@ -53,7 +67,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 5,
-     "startMs": 0,
+     "startMs": 55,
      "endMs": 925
     },
     {
@@ -82,6 +96,13 @@ export const VO_TIMING = {
      "endMs": 4257
     }
    ],
+   "pauses": [
+    [
+     3940,
+     4025
+    ]
+   ],
+   "onsetMs": 55,
    "real": true,
    "file": "postcode/vo/vo_L03.mp3"
   },
@@ -90,7 +111,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 4,
-     "startMs": 0,
+     "startMs": 50,
      "endMs": 776
     },
     {
@@ -109,6 +130,13 @@ export const VO_TIMING = {
      "endMs": 3670
     }
    ],
+   "pauses": [
+    [
+     3360,
+     3465
+    ]
+   ],
+   "onsetMs": 50,
    "real": true,
    "file": "postcode/vo/vo_L04.mp3"
   },
@@ -117,7 +145,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 8,
-     "startMs": 0,
+     "startMs": 40,
      "endMs": 1730
     },
     {
@@ -136,6 +164,21 @@ export const VO_TIMING = {
      "endMs": 6655
     }
    ],
+   "pauses": [
+    [
+     3110,
+     3195
+    ],
+    [
+     3315,
+     3430
+    ],
+    [
+     6360,
+     6455
+    ]
+   ],
+   "onsetMs": 40,
    "real": true,
    "file": "postcode/vo/vo_L05.mp3"
   },
@@ -144,7 +187,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 3,
-     "startMs": 0,
+     "startMs": 50,
      "endMs": 882
     },
     {
@@ -158,6 +201,13 @@ export const VO_TIMING = {
      "endMs": 3115
     }
    ],
+   "pauses": [
+    [
+     2740,
+     2860
+    ]
+   ],
+   "onsetMs": 50,
    "real": true,
    "file": "postcode/vo/vo_L06.mp3"
   },
@@ -166,7 +216,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 4,
-     "startMs": 0,
+     "startMs": 50,
      "endMs": 813
     },
     {
@@ -190,6 +240,13 @@ export const VO_TIMING = {
      "endMs": 5470
     }
    ],
+   "pauses": [
+    [
+     5100,
+     5235
+    ]
+   ],
+   "onsetMs": 50,
    "real": true,
    "file": "postcode/vo/vo_L07.mp3"
   },
@@ -198,7 +255,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 8,
-     "startMs": 0,
+     "startMs": 50,
      "endMs": 1494
     },
     {
@@ -247,6 +304,21 @@ export const VO_TIMING = {
      "endMs": 8830
     }
    ],
+   "pauses": [
+    [
+     3945,
+     4050
+    ],
+    [
+     4160,
+     4270
+    ],
+    [
+     8540,
+     8620
+    ]
+   ],
+   "onsetMs": 50,
    "real": true,
    "file": "postcode/vo/vo_L08.mp3"
   },
@@ -255,7 +327,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 8,
-     "startMs": 0,
+     "startMs": 50,
      "endMs": 1589
     },
     {
@@ -299,6 +371,25 @@ export const VO_TIMING = {
      "endMs": 10516
     }
    ],
+   "pauses": [
+    [
+     1915,
+     2190
+    ],
+    [
+     4650,
+     4715
+    ],
+    [
+     4830,
+     4945
+    ],
+    [
+     10150,
+     10265
+    ]
+   ],
+   "onsetMs": 50,
    "real": true,
    "file": "postcode/vo/vo_L09.mp3"
   },
@@ -307,7 +398,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 8,
-     "startMs": 0,
+     "startMs": 35,
      "endMs": 1393
     },
     {
@@ -321,6 +412,13 @@ export const VO_TIMING = {
      "endMs": 2595
     }
    ],
+   "pauses": [
+    [
+     2365,
+     2455
+    ]
+   ],
+   "onsetMs": 35,
    "real": true,
    "file": "postcode/vo/vo_L10.mp3"
   },
@@ -329,7 +427,7 @@ export const VO_TIMING = {
    "chunks": [
     {
      "n": 8,
-     "startMs": 0,
+     "startMs": 55,
      "endMs": 1436
     },
     {
@@ -353,6 +451,25 @@ export const VO_TIMING = {
      "endMs": 6579
     }
    ],
+   "pauses": [
+    [
+     1900,
+     2030
+    ],
+    [
+     2165,
+     2305
+    ],
+    [
+     3765,
+     3830
+    ],
+    [
+     6390,
+     6515
+    ]
+   ],
+   "onsetMs": 55,
    "real": true,
    "file": "postcode/vo/vo_L11.mp3"
   }
@@ -362,7 +479,7 @@ export const VO_TIMING = {
   "chunks": [
    {
     "n": 8,
-    "startMs": 0,
+    "startMs": 160,
     "endMs": 1881
    },
    {
@@ -391,6 +508,21 @@ export const VO_TIMING = {
     "endMs": 6641
    }
   ],
+  "pauses": [
+   [
+    3540,
+    3625
+   ],
+   [
+    3760,
+    3870
+   ],
+   [
+    6430,
+    6575
+   ]
+  ],
+  "onsetMs": 160,
   "real": true,
   "file": "postcode/bank/outros/outro_behind_code_style_010.mp3"
  }

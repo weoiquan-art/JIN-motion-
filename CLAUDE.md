@@ -19,7 +19,7 @@ JIN（AI 视频创作者）的代码动画仓库：用 Remotion 写画面，用�
 | `Butterworth` | `src/butterworth/` | `out/butterworth.mp4` | `scripts/gen-audio-bw.ts` | 60 秒槟城北海宣传片 |
 | `PenangBridge` | `src/penang/`（默认 props 在 `src/Root.tsx`） | `out/penang-bridge.mp4`（第四版起 JIN 要求提交） | 外部 BGM `public/penang/audio/bgm.mp3`（不提交），拍点 `public/data/penang-bgm.json` | 68 秒槟城大桥历史科普，照片入片，卡现成 BGM；第二版：钩子开头，首尾接成 loop；第三版：宽银幕电影感，照片满屏运镜，地图、片名落日、夜景换成代码画面；第四版：除结尾一张施工照片外全部是代码画面；说明见 docs/NOTES.md |
 | `SelfBlame` | `src/self-blame/` | `out/self-blame.mp4`（提交） | `scripts/gen-audio-self-blame.ts`，另混 7 条 Freesound CC0 音效（`public/self-blame/sfx/`，来源见其中 SOURCES.md） | 92.8 秒心理科普“为什么被责怪时先怀疑自己”，中英双语，有自检脚本；在 JIN 的 Windows 电脑上本地做的 |
-| `Postcode` | `src/postcode/` | `out/postcode.mp4`（**不提交**：有 JIN 的克隆音色） | `scripts/gen-audio-postcode.ts`：JIN 音频库 `common-audio-bank` 的 BGM、音效和片尾语音（拷进 `public/postcode/bank/`，不提交），旁白放 `public/postcode/vo/`（不提交） | 9:16 竖版（1080×1920）马来西亚邮编科普，73.3 秒，中文旁白＋英文字幕，有自检脚本；2026-12-02 先交付占位旁白的预览版，同日换上云端生成的正片旁白（第二版） |
+| `PostcodeEleven`、`PostcodeClassic` | `src/postcode/` | `out/postcode-eleven.mp4`、`out/postcode-classic-bgm.mp4`（**不提交**：有 JIN 的克隆音色） | `scripts/gen-audio-postcode.ts`：eleven 用 JIN 音频库 `common-audio-bank` 的 BGM trap_01（拷进 `public/postcode/bank/`，不提交），classic 用 PenangBridge 的 BGM（取自已提交的 `out/penang-bridge.mp4` 音轨）；音效和片尾语音来自音频库，旁白放 `public/postcode/vo/`（不提交） | 9:16 竖版（1080×1920）马来西亚邮编科普，中文旁白＋英文字幕，有自检脚本。第三版（2026-12-02 晚）按 BGM 拍点重排（Music-First）：两个版本共用画面，各有一套拍点时钟（`clock.ts`），旁白按块放进拍点插槽；eleven 91.9 秒，classic 84.9 秒。第二版（73.3 秒，旁白驱动）的 `out/postcode.mp4` 还在本机 |
 
 前四条、SelfBlame 和 Postcode 的配乐都写到 `public/audio/`（Postcode 的不提交）；PenangBridge 用外部 BGM。除了 Postcode 是 1080×1920 竖版，都是 1920×1080；全部 30 帧／秒。`Test`、`MyComp` 是脚手架，不用管。
 
@@ -33,15 +33,15 @@ JIN（AI 视频创作者）的代码动画仓库：用 Remotion 写画面，用�
 - 下载字体：`npm run fonts`（Intro、IntroV2、Butterworth）、`npm run fonts:free`（IntroFree）。画面上加了新字就重跑。
 - IntroFree 自检：`npm run check:intro-free`（节拍对齐、削波、静音段、每段响度）。
 - SelfBlame：`npm run fonts:self-blame`（改了 `src/self-blame/content.ts` 就跑）、`npm run audio:self-blame`（要 ffmpeg 在 PATH 上，用来解码音效）、`npm run render:self-blame`、`npm run check:self-blame`（节拍、削波、静音、分段响度、画面变化）。
-- Postcode：
-  - `python scripts/postcode/make-vo.py --bank <common-audio-bank> [--dry-run]`：用 JIN 的克隆音色逐句生成旁白，写进 `public/postcode/vo/`。要音频库里的 `lib_voiceover.py` 和环境变量 `ELEVENLABS_API_KEY`，会扣 ElevenLabs 点数，先 `--dry-run` 看字数。本机音频库在 `C:/Users/weoiq/Desktop/remotion/common-audio-bank-preview/common-audio-bank`。
-  - `npm run prep:postcode`：读 `public/postcode/vo/` 的旁白和逐字时间戳，生成 `src/postcode/vo-timing.ts`；没有旁白的句子用占位时长。换了旁白就跑。
+- Postcode（两个版本 eleven / classic）：
+  - `python scripts/postcode/make-vo.py --bank <common-audio-bank> [--only L03,L11] [--dry-run]`：用 JIN 的克隆音色生成旁白，写进 `public/postcode/vo/`。要音频库里的 `lib_voiceover.py`，key 从环境变量或仓库的 `.env`（`ELEVENLABS_API_KEY=…`，在 `.gitignore` 里，JIN 自己写）读。会扣 ElevenLabs 点数：先 `--dry-run` 看字数；只改了几句就用 `--only`（缓存键带前后文，改一句会让其他句的键全变）。本机音频库在 `C:/Users/weoiq/Desktop/remotion/common-audio-bank-preview/common-audio-bank`。
+  - `python -I scripts/postcode/prep-bgm.py`：量两首 BGM 的拍点、小节、Drop、响度曲线，写 `src/postcode/bgm-data.ts`。要 numpy、scipy，还要 `public/postcode/bank/bgm/bgm_doc_trap_01.mp3` 和 `out/penang-bridge.mp4`。
+  - `npm run prep:postcode`：读 `public/postcode/vo/` 的旁白、逐字时间戳、句中停顿和真实起音，生成 `src/postcode/vo-timing.ts`；换了旁白就跑。
   - `npm run fonts:postcode`：改了 `src/postcode/content.ts` 就跑。
-  - `npm run audio:postcode`：要 ffmpeg，还要 `public/postcode/bank/`。
-  - `npm run render:postcode`。
-  - `npm run check:postcode`：响度、每个音效的起音、BGM 拍点和进拍点、旁白位置、画面跳变。
+  - `npm run audio:postcode [-- eleven|classic]`：要 ffmpeg 和 `public/postcode/bank/`。
+  - `npm run render:postcode-eleven`、`npm run render:postcode-classic`：本机各约 12 分钟。
+  - `npm run check:postcode -- eleven|classic [文件]`：响度、Drop、BGM 网格、核心拍点对齐表、旁白位置、人声频段电平、音效听不听得见、画面跳变。
   - 官方邮编表和地图数据换了版本时，重跑 `scripts/postcode/prep-postcodes.py` 和 `prep-geo.py`，用法见文件开头。
-  - 旁白到了以后的完整步骤见案例“后续要做的”。
 - PenangBridge：`npm run fonts:penang`（改了文字就跑）、`npm run analyze:penang`（librosa 分析 BGM，要先 `pip install librosa soundfile --break-system-packages`）、`npm run render:penang-check`（540p 自检）、`npm run render:penang`（1080p）、`npm run render:penang-720`（从 1080p 缩）、`python3 scripts/penang/check-sync.py <成片> --click <输出>`（卡点量化检查和 click 预览）、`node scripts/penang/stills.mjs <目录> <缩放> <帧…>`（批量静帧）。官方 skill：`npx remotion skills add`（不提交）。
 
 ## 在 JIN 的 Windows 电脑上本地跑（2026-11-05 SelfBlame 时测过）
@@ -77,5 +77,5 @@ JIN（AI 视频创作者）的代码动画仓库：用 Remotion 写画面，用�
 - [2026-10-22 槟城北海 60 秒宣传片](docs/cases/2026-10-22-butterworth-promo-60s/case.md)：已交付，JIN 还没评价成片。
 - [2026-10-22 槟城大桥历史科普](docs/cases/2026-10-22-penang-bridge-60s/case.md)：第一版云端无人值守完成；JIN 看完要了钩子开头和首尾 loop，做了第二版（68 秒）；JIN 说第二版“像 PPT”，做了第三版（宽银幕、满屏运镜、代码地图和代码画面）；JIN 觉得代码画面好，第四版只留结尾一张施工照片，其余全部代码画，第四版 JIN 还没评价；复盘在 [docs/NOTES.md](docs/NOTES.md)。
 - [2026-11-05 心理科普“为什么被责怪时先怀疑自己”](docs/cases/2026-11-05-self-blame-explainer/case.md)：JIN 定了题目和讲法，其余由 Claude 决定、不问；在 JIN 的 Windows 电脑上本地完成，分支 `claude/self-blame-explainer`（2026-11-15 JIN 说“存 github”后推送，没有并入默认分支）；已交付，JIN 还没评价。
-- [2026-12-02 马来西亚邮编竖版科普](docs/cases/2026-12-02-postcode-explainer/case.md)：JIN 给了交接单（原文在案例目录），Claude 提了两个方案，JIN 选了 B「分拣机卡件」；在 JIN 的 Windows 电脑上本地做，分支 `claude/postcode-explainer`。先交付占位旁白的预览版；JIN 在云端按 [旁白请求.md](docs/cases/2026-12-02-postcode-explainer/旁白请求.md) 生成了克隆音色的正片旁白，打包传来（存在私有仓库 motion-music 的 `voice/postcode/`），同日交付第二版。JIN 还没评价。
+- [2026-12-02 马来西亚邮编竖版科普](docs/cases/2026-12-02-postcode-explainer/case.md)：JIN 给了交接单（原文在案例目录），Claude 提了两个方案，JIN 选了 B「分拣机卡件」；在 JIN 的 Windows 电脑上本地做，分支 `claude/postcode-explainer`。先交付占位旁白的预览版；JIN 在云端按 [旁白请求.md](docs/cases/2026-12-02-postcode-explainer/旁白请求.md) 生成了克隆音色的正片旁白，打包传来（存在私有仓库 motion-music 的 `voice/postcode/`），同日交付第二版。JIN 还没评价。JIN 看完第二版说“节奏跟着旁白走，丢掉了 PenangBridge 那种踩拍的卡点爽感”，要了第三版：按 BGM 拍点重排，出两版（音频库 trap_01、PenangBridge 的 BGM），同日交付；L03、L11 的读音修正等 JIN 写好 `.env` 再重做。JIN 还没评价第三版。
 - IntroFree 的经验写在 docs/remotion，没有单独的案例记录；Intro、IntroV2 没有记录。
