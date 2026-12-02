@@ -278,7 +278,17 @@ JIN 给了反馈以后再更新本页，不覆盖上面的记录。
 
 ## 后续要做的（旁白到了以后）
 
+2026-12-02 JIN 又传来音频库的 `README.md`、`bank.py`、`lib_voiceover.py`（没有 `bank.py` 依赖的 `libbank.py`）。三个文件已放进本机音频库目录，`lib_voiceover.py` 的离线自检通过。Claude 写了 [`scripts/postcode/make-vo.py`](../../../scripts/postcode/make-vo.py)：
+
+- 逐句生成旁白，参数同片尾，style 0.10；
+- 每句剪头尾、统一音量，生成逐字时间戳；
+- 预览：11 句，281 个字，约 281 点。
+
+还差 ElevenLabs 的 key：脚本只从环境变量 `ELEVENLABS_API_KEY` 读。本机有没有设，Claude 没有查（按文件搜 key 的操作被权限拦下了），等 JIN 决定在本机还是云端生成。
+
 ```
+python scripts/postcode/make-vo.py --bank <common-audio-bank>   # 本机生成；或者在云端跑同一个脚本
+# 或者：云端生成后推到私有仓库，再拉下来
 git -C ../motion-music pull            # 私有仓库，voice/postcode/
 copy ..\motion-music\voice\postcode\* public\postcode\vo\
 npm run prep:postcode                  # 读真旁白时长 → src/postcode/vo-timing.ts

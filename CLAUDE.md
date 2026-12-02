@@ -34,6 +34,7 @@ JIN（AI 视频创作者）的代码动画仓库：用 Remotion 写画面，用�
 - IntroFree 自检：`npm run check:intro-free`（节拍对齐、削波、静音段、每段响度）。
 - SelfBlame：`npm run fonts:self-blame`（改了 `src/self-blame/content.ts` 就跑）、`npm run audio:self-blame`（要 ffmpeg 在 PATH 上，用来解码音效）、`npm run render:self-blame`、`npm run check:self-blame`（节拍、削波、静音、分段响度、画面变化）。
 - Postcode：
+  - `python scripts/postcode/make-vo.py --bank <common-audio-bank> [--dry-run]`：用 JIN 的克隆音色逐句生成旁白，写进 `public/postcode/vo/`。要音频库里的 `lib_voiceover.py` 和环境变量 `ELEVENLABS_API_KEY`，会扣 ElevenLabs 点数，先 `--dry-run` 看字数。本机音频库在 `C:/Users/weoiq/Desktop/remotion/common-audio-bank-preview/common-audio-bank`。
   - `npm run prep:postcode`：读 `public/postcode/vo/` 的旁白和逐字时间戳，生成 `src/postcode/vo-timing.ts`；没有旁白的句子用占位时长。换了旁白就跑。
   - `npm run fonts:postcode`：改了 `src/postcode/content.ts` 就跑。
   - `npm run audio:postcode`：要 ffmpeg，还要 `public/postcode/bank/`。
