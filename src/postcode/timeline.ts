@@ -15,7 +15,7 @@ const msToF = (ms: number) => (ms / 1000) * FPS;
 // (the reveal "前两位是派送区") starts on a beat, and the BGM is placed so its
 // drop lands exactly there. Pause after each line, in frames:
 const GAP_AFTER: Record<string, number> = {
-  L01: 8, // the machine jams between question and answer
+  L01: 20, // the machine jams between question and answer (an 8th after the question, an 8th before the answer)
   L02: 4,
   L03: 12, // hook → history
   L04: 4,

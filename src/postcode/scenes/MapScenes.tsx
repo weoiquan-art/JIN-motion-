@@ -1,7 +1,7 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { clamp, easeInOut, easeOut, inv, lerp, mix, pop, whip } from "../anim.ts";
-import { STEP } from "../beat.ts";
+import { FRAMES_PER_BEAT, STEP } from "../beat.ts";
 import { LABELS, PLACES, STATE_NAMES } from "../content.ts";
 import { EN, ZH } from "../fonts";
 
@@ -37,9 +37,11 @@ export const Y1976: React.FC = () => {
   const year = s < T.y1976 + 10 ? String(2026 - 10 * Math.min(5, Math.floor(Math.max(0, s - T.y1976) / 2))) : "1976";
   const kl = placeXY(PLACES.kualaLumpur);
   const klS = toScreen(cam, kl);
-  // the French officer's letter flies in from the west and lands on KL
-  const fly = clamp((s - T.france + 0.75) / 22);
-  const flyP: [number, number] = [lerp(-120, klS[0], easeInOut(fly)), lerp(420, klS[1], easeInOut(fly)) - Math.sin(Math.PI * fly) * 180];
+  // the French officer's letter is thrown in at the west edge on "法国邮政" (fastest on
+  // that frame, so it reads as a hit) and lands on KL
+  const fly = whip(s - T.france, 0, 22);
+  // starts under the director-general's card (y 420), so the arc never crosses it
+  const flyP: [number, number] = [lerp(70, klS[0], fly), lerp(640, klS[1], fly) - Math.sin(Math.PI * fly) * 180];
   const wave = (id: string) => {
     const i = ROUTE.findIndex((r) => r.geo === id);
     return pop(s - (T.nation + Math.max(0, i) * 1), 6);
@@ -54,7 +56,8 @@ export const Y1976: React.FC = () => {
           stroke: "rgba(255,230,190,0.22)",
         })}
       >
-        <Pin p={kl} z={cam.z} color={C.amber} k={pop(s - T.kl)} pulse={((s - T.kl) % 30) / 30} />
+        {/* pin pulses restart on every beat of the BGM (frames ≡ 0 mod 20) */}
+        <Pin p={kl} z={cam.z} color={C.amber} k={pop(s - T.kl)} pulse={(s % FRAMES_PER_BEAT) / FRAMES_PER_BEAT} />
       </MapView>
       <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
         <Led x={540} y={205} text={year} h={96} color={() => "#ffcf87"} />
@@ -62,7 +65,7 @@ export const Y1976: React.FC = () => {
       <Tag x={250} y={klS[1] + 110} zh={LABELS.onlyKL.zh} en={LABELS.onlyKL.en} color={C.amber} border="rgba(255,181,71,0.5)" size={30} scale={appear(s, T.kl, 1.2, 8).k} opacity={pop(s - T.kl)} />
       <Tag x={290} y={420} zh={LABELS.dgName} en={LABELS.dg.zh + " · " + LABELS.dg.en} size={34} scale={appear(s, T.dg, 1, 8).k} opacity={pop(s - T.dg)} />
       {s >= T.france - 0.75 && fly < 1 ? (
-        <div style={{ position: "absolute", left: flyP[0] - 50, top: flyP[1] - 32, width: 100, height: 64, borderRadius: 6, background: C.paper, transform: `rotate(${-12 + 12 * fly}deg)`, boxShadow: "0 8px 20px rgba(0,0,0,0.4)", overflow: "hidden" }}>
+        <div style={{ position: "absolute", left: flyP[0] - 50, top: flyP[1] - 32, width: 100, height: 64, borderRadius: 6, background: C.paper, transform: `rotate(${-12 + 12 * fly}deg) scale(${0.6 + 0.4 * pop(s - T.france)})`, boxShadow: "0 8px 20px rgba(0,0,0,0.4)", overflow: "hidden" }}>
           <div style={{ position: "absolute", inset: 0, border: "8px solid transparent", borderImage: `repeating-linear-gradient(45deg, ${C.red} 0 10px, ${C.paper} 10px 20px, ${C.sky} 20px 30px, ${C.paper} 30px 40px) 8` }} />
         </div>
       ) : null}
@@ -184,8 +187,8 @@ export const Except: React.FC = () => {
         }}
         neighbours={0.6}
       >
-        {inHigh ? pins.map((q) => <Pin key={q.code} p={q.p} z={cam.z} color={C.red} k={pop(s - q.at)} pulse={((s - q.at) % 40) / 40} />) : null}
-        {!inHigh ? <Pin p={bb} z={cam.z} color={C.red} k={pop(s - T.n34950)} pulse={((s - T.n34950) % 40) / 40} /> : null}
+        {inHigh ? pins.map((q) => <Pin key={q.code} p={q.p} z={cam.z} color={C.red} k={pop(s - q.at)} pulse={(s % (2 * FRAMES_PER_BEAT)) / (2 * FRAMES_PER_BEAT)} />) : null}
+        {!inHigh ? <Pin p={bb} z={cam.z} color={C.red} k={pop(s - T.n34950)} pulse={(s % (2 * FRAMES_PER_BEAT)) / (2 * FRAMES_PER_BEAT)} /> : null}
       </MapView>
       {inHigh ? (
         <>

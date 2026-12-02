@@ -8,6 +8,7 @@
 //  [6] the BGM: its kick on the film's 20-frame grid, its hats on the 8th grid, its drop on the drop line
 //  [7] voice: every real narration line starts on its frame (8th-note grid)
 //  [8] blind picture jumps vs. the nearest attack (sfx + music)
+//  [9] the narration stays clear: each line ≥ 8 dB above the BGM and sound effects under it
 // Stems come from `npm run audio:postcode` (public/postcode/stems/, not committed).
 //   npm run check:postcode                     → out/postcode.mp4
 //   npm run check:postcode -- out/other.mp4
@@ -15,7 +16,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { BGM_DROP, EIGHTH, FPS, FRAMES_PER_BEAT, SAMPLE_RATE as SR, STEP } from "../src/postcode/beat.ts";
-import { BGM_START, CUES, DROP_LINE, DURATION, FINAL_HIT, LINE, SCENES } from "../src/postcode/timeline.ts";
+import { BGM_START, CUES, DROP_LINE, DURATION, FINAL_HIT, LINE, OUTRO_AT, SCENES } from "../src/postcode/timeline.ts";
 import { attacks, onsetRatio as onsetRatioAt } from "./postcode/onset.ts";
 
 const file = process.argv[2] ?? "out/postcode.mp4";
@@ -349,6 +350,37 @@ console.log("\n[8] 盲测画面跳变 / Picture jumps (Δ ≥ 6, ≥ 2.5× the f
   }
   console.log(`  ${jumps} 次跳变，没有声音对应的：${lonely}`);
   if (lonely) fail(`${lonely} picture jumps without a sound`);
+}
+
+// ------------------------------------------------------------------ [9] voice over the music
+// The handover's one hard rule for sound: the narration must stay clear. For each line,
+// K-weighted loudness of the voice stem vs. the BGM and the sound effects in the same span.
+console.log("\n[9] 旁白清楚 / Voice over music: each line's loudness vs. BGM and sound effects in the same span (K-weighted)");
+{
+  const voice = decode(stems[2]);
+  const bgm = decode(stems[0]);
+  const k = (x: { L: Float32Array; R: Float32Array }) => [kWeight(x.L), kWeight(x.R)];
+  const [vL, vR] = k(voice);
+  const [bL, bR] = k(bgm);
+  const [sL, sR] = k(sfx);
+  const lufs = (L: Float32Array, R: Float32Array, i0: number, i1: number) => {
+    let s = 0;
+    for (let i = i0; i < i1; i++) s += L[i] ** 2 + R[i] ** 2;
+    return -0.691 + 10 * Math.log10(s / Math.max(1, i1 - i0) + 1e-14);
+  };
+  let worst = Infinity;
+  for (const l of [...Object.values(LINE), OUTRO_AT]) {
+    const i0 = Math.round((l.from / FPS) * SR);
+    const i1 = Math.min(voice.n, Math.round((l.to / FPS) * SR));
+    const v = lufs(vL, vR, i0, i1);
+    const b = lufs(bL, bR, i0, i1);
+    const s = lufs(sL, sR, i0, i1);
+    const under = 10 * Math.log10(10 ** (b / 10) + 10 ** (s / 10));
+    worst = Math.min(worst, v - under);
+    console.log(`  ${l.id.padEnd(5)} voice ${pad(fmt(v), 6)} · BGM ${pad(fmt(b), 6)} · sfx ${pad(fmt(s), 6)} LUFS → voice ${pad(fmt(v - under), 5)} dB above the rest`);
+    if (l.real && v - under < 8) fail(`${l.id}: voice only ${fmt(v - under)} dB above the music and effects`);
+  }
+  console.log(`  最小差距 ${fmt(worst)} dB（要求 ≥ 8 dB）`);
 }
 
 console.log(problems ? `\n${problems} 个问题。` : "\n全部通过。");

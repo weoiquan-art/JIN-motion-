@@ -170,7 +170,7 @@ hit("map_line_whoosh_01", T.slideIn, 0.28); // the letter slides onto the belt
 [0, 1, 2].forEach((i) => pop(T.quiz + i * STEP, i, 0.22, (i - 1) * 0.4));
 hit("cutaway_sub_hit_01", T.jam, 0.55); // (with deep_pulse_kick_02 on top it flams: a −6 dB second attack 50 ms later)
 pop(T.perak, 1, 0.18, -0.3);
-hit("cutaway_sub_hit_02", T.reveal, 0.45);
+hit("cutaway_sub_hit_02", T.reveal, 0.32); // on the word "彭亨": kept under the voice (check [9])
 pop(T.reveal, 0, 0.2);
 pop(T.kuantan, 0, 0.2, -0.4);
 pop(T.genting, 1, 0.2, 0.4);
@@ -216,7 +216,7 @@ pop(T.fraser, 0, 0.22, -0.2);
 pop(T.kedah, 1, 0.16);
 swell("map_line_whoosh_02", T.kedah, 0.16, 0, { to: 0.65 });
 for (let i = 0; i < 4; i++) pop(T.kedah + STEP * (2 + i), i, 0.12, -0.3);
-hit("cutaway_sub_hit_02", T.n34950, 0.45);
+hit("cutaway_sub_hit_02", T.n34950, 0.36); // on the number "34950", under the voice
 pop(T.perak34, 1, 0.18, 0.3);
 // ≠ and the recap
 kick3(T.neq, 0.5);

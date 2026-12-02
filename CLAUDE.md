@@ -19,7 +19,7 @@ JIN（AI 视频创作者）的代码动画仓库：用 Remotion 写画面，用�
 | `Butterworth` | `src/butterworth/` | `out/butterworth.mp4` | `scripts/gen-audio-bw.ts` | 60 秒槟城北海宣传片 |
 | `PenangBridge` | `src/penang/`（默认 props 在 `src/Root.tsx`） | `out/penang-bridge.mp4`（第四版起 JIN 要求提交） | 外部 BGM `public/penang/audio/bgm.mp3`（不提交），拍点 `public/data/penang-bgm.json` | 68 秒槟城大桥历史科普，照片入片，卡现成 BGM；第二版：钩子开头，首尾接成 loop；第三版：宽银幕电影感，照片满屏运镜，地图、片名落日、夜景换成代码画面；第四版：除结尾一张施工照片外全部是代码画面；说明见 docs/NOTES.md |
 | `SelfBlame` | `src/self-blame/` | `out/self-blame.mp4`（提交） | `scripts/gen-audio-self-blame.ts`，另混 7 条 Freesound CC0 音效（`public/self-blame/sfx/`，来源见其中 SOURCES.md） | 92.8 秒心理科普“为什么被责怪时先怀疑自己”，中英双语，有自检脚本；在 JIN 的 Windows 电脑上本地做的 |
-| `Postcode` | `src/postcode/` | `out/postcode.mp4`（**不提交**：有 JIN 的克隆音色） | `scripts/gen-audio-postcode.ts`：JIN 音频库 `common-audio-bank` 的 BGM、音效和片尾语音（拷进 `public/postcode/bank/`，不提交），旁白放 `public/postcode/vo/`（不提交） | 9:16 竖版（1080×1920）马来西亚邮编科普，约 68 秒，中文旁白＋英文字幕，有自检脚本；2026-12-02 交付的是占位旁白的预览版，正片旁白等云端生成 |
+| `Postcode` | `src/postcode/` | `out/postcode.mp4`（**不提交**：有 JIN 的克隆音色） | `scripts/gen-audio-postcode.ts`：JIN 音频库 `common-audio-bank` 的 BGM、音效和片尾语音（拷进 `public/postcode/bank/`，不提交），旁白放 `public/postcode/vo/`（不提交） | 9:16 竖版（1080×1920）马来西亚邮编科普，73.3 秒，中文旁白＋英文字幕，有自检脚本；2026-12-02 先交付占位旁白的预览版，同日换上云端生成的正片旁白（第二版） |
 
 前四条、SelfBlame 和 Postcode 的配乐都写到 `public/audio/`（Postcode 的不提交）；PenangBridge 用外部 BGM。除了 Postcode 是 1080×1920 竖版，都是 1920×1080；全部 30 帧／秒。`Test`、`MyComp` 是脚手架，不用管。
 
@@ -77,5 +77,5 @@ JIN（AI 视频创作者）的代码动画仓库：用 Remotion 写画面，用�
 - [2026-10-22 槟城北海 60 秒宣传片](docs/cases/2026-10-22-butterworth-promo-60s/case.md)：已交付，JIN 还没评价成片。
 - [2026-10-22 槟城大桥历史科普](docs/cases/2026-10-22-penang-bridge-60s/case.md)：第一版云端无人值守完成；JIN 看完要了钩子开头和首尾 loop，做了第二版（68 秒）；JIN 说第二版“像 PPT”，做了第三版（宽银幕、满屏运镜、代码地图和代码画面）；JIN 觉得代码画面好，第四版只留结尾一张施工照片，其余全部代码画，第四版 JIN 还没评价；复盘在 [docs/NOTES.md](docs/NOTES.md)。
 - [2026-11-05 心理科普“为什么被责怪时先怀疑自己”](docs/cases/2026-11-05-self-blame-explainer/case.md)：JIN 定了题目和讲法，其余由 Claude 决定、不问；在 JIN 的 Windows 电脑上本地完成，分支 `claude/self-blame-explainer`（2026-11-15 JIN 说“存 github”后推送，没有并入默认分支）；已交付，JIN 还没评价。
-- [2026-12-02 马来西亚邮编竖版科普](docs/cases/2026-12-02-postcode-explainer/case.md)：JIN 给了交接单（原文在案例目录），Claude 提了两个方案，JIN 选了 B「分拣机卡件」；在 JIN 的 Windows 电脑上本地做，分支 `claude/postcode-explainer`；交付的是占位旁白的预览版，克隆音色的正片旁白请求在 [旁白请求.md](docs/cases/2026-12-02-postcode-explainer/旁白请求.md)；JIN 还没评价。
+- [2026-12-02 马来西亚邮编竖版科普](docs/cases/2026-12-02-postcode-explainer/case.md)：JIN 给了交接单（原文在案例目录），Claude 提了两个方案，JIN 选了 B「分拣机卡件」；在 JIN 的 Windows 电脑上本地做，分支 `claude/postcode-explainer`。先交付占位旁白的预览版；JIN 在云端按 [旁白请求.md](docs/cases/2026-12-02-postcode-explainer/旁白请求.md) 生成了克隆音色的正片旁白，打包传来（存在私有仓库 motion-music 的 `voice/postcode/`），同日交付第二版。JIN 还没评价。
 - IntroFree 的经验写在 docs/remotion，没有单独的案例记录；Intro、IntroV2 没有记录。
