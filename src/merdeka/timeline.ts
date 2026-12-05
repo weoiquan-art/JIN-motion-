@@ -15,7 +15,8 @@
 //   65 72 78.5 84.3 90.4 96 101.3   七声 Merdeka 原样（不挪），第 1、2、6 声正好落在拍上
 //   88–100  蓄力：歌的低通一路打开、军鼓滚奏越来越密、上升噪声
 //   100     全部抽掉，只剩他的第七声
-//   104     第七声的回应 = 歌最后的大 Drop：闪白，金色体育场
+//   104     第七声的回应 = 歌最后的大 Drop：闪白，一道光画出金色新月；第 105–115 拍 1957 年国旗的
+//           11 角星一拍亮一个角（当年 11 个州）
 //   124     结束
 
 import { ARCHIVE } from "./archive.ts";
@@ -170,7 +171,7 @@ export const CUES: Cue[] = [
   { beat: B.front, frame: at(B.front), kind: "cut", what: "切到正面（声画同步）" },
   { beat: B.readB, frame: at(B.readB), kind: "cut", what: "档案从这里起一刀不剪" },
   ...SHOUT_FRAME.map((f, k) => ({ beat: SHOUT_BEAT[k], frame: f, kind: "shout" as const, what: `第 ${k + 1} 声 Merdeka（原样）` })),
-  { beat: B.drop, frame: at(B.drop), kind: "hit", what: "最后的大 Drop：闪白，金色体育场" },
+  { beat: B.drop, frame: at(B.drop), kind: "hit", what: "最后的大 Drop：闪白，金色新月（之后 11 角星一拍亮一个角）" },
   { beat: B.title, frame: at(B.title), kind: "text", what: "558 days. One word. Seven times." },
   { beat: B.final, frame: at(B.final), kind: "text", what: "That day, Malaya became independent." },
   { beat: B.who, frame: at(B.who), kind: "text", what: "Tunku Abdul Rahman" },

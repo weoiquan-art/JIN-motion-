@@ -311,3 +311,52 @@ Claude 用选择题问了三项，JIN 的回答：
 - `src/merdeka/archive.ts` `18d43f4ec3e0709687c53155aa3531c1126566577f6d91243282d38fb6c76712`
 - [contact-sheet-v2-drawn.jpg](contact-sheet-v2-drawn.jpg) `6574306abe514f0f2da0b9838989cce28d288b0f9b743018790a30f1cd7abf69`
 - 第一版改名为 `out/merdeka-v1.mp4`、`out/merdeka-v1-phone.mp4`，内容没变，指纹见上面第一版的记录。
+
+## 结尾图案改成 1957 年国旗的新月和 11 角星（第二版交付前，JIN 追加的反馈）
+
+JIN 的原话：
+
+> 最后的圈圈 起初是因为参考的案例是田径的历史 才会是圈圈 你觉得最后的图案是什么更符合 马来西亚之父的主题？
+
+Claude 给了四个选项（选择题）：
+- 1957 年国旗的新月和 11 角星（Claude 推荐）；
+- 国父举起右手的剪影；
+- 剪影加新月和星；
+- 保留体育场的圆圈。
+
+JIN 选了“新月和 11 角星（推荐）”。
+
+做法（`src/merdeka/scenes/Celebration.tsx`）：
+- 第 104 拍：Drop 的闪白里，一道光从新月上角出发，沿外弧绕到下角，再沿内弧回到上角，一拍半画完，然后填满金色。
+- 第 105–115 拍：11 角星从最上面那个角开始顺时针，一拍亮一个角，每个角亮的那一下放大再落定，角尖闪一下。第 115 拍 11 个角都亮了，一圈光从星上扩散出去，之后整个图案随每拍轻轻呼吸。
+- 第 108–115 拍，在图案下方说明这 11 个角：“In 1957 the star had 11 points, one for each state.”，加华文、马来文；第 116 拍换成“That day, Malaya became independent.”。
+- MERDEKA! 和日期移到图案下面。巨大的“7”、体育场、看台和灯塔都拿掉了。
+- 新月和星的比例是按国旗的样子目测画的，没有照官方制图规范。
+- 声音没有改：歌的拍子就是亮角的节奏，没有另加音效。
+
+出处：
+
+| 画面上的字 | 出处 | 读的是什么 |
+| --- | --- | --- |
+| 1957 年国旗是蓝底上的黄色新月和 11 角星，11 个角代表 11 个州，1963 年改成 14 角 | [Flag of Malaysia，维基百科](https://en.wikipedia.org/wiki/Flag_of_Malaysia)；[FOTW: Federation of Malaya 1950](https://crwflags.com/fotw/flags/my1950.html)；[The Star 2026-08-31 “The flag before Jalur Gemilang”](https://www.thestar.com.my/news/nation/2026/08/31/the-flag-before-jalur-gemilang) | 搜索摘要（2026-12-05）。各家对这面旗哪年启用写法不一（维基百科写 1950 年 5 月 26 日启用、用到 1963 年），但都说 1963 年以前是 11 角，所以画面只写 “In 1957” |
+| 字幕的华文和马来文（“bintangnya berbucu 11”） | Claude 翻的 | 没有懂马来文的人看过 |
+
+自检：换了结尾以后重新渲染，在新的 `out/merdeka.mp4` 上跑 `npm run check:merdeka`，全部通过。
+- 数字和上面第二版的自检一样：声音没改，[1]–[6] 的结果相同（−13.9 LUFS，真峰值 −2.0 dBTP）。
+- [7] 最后的 Drop 那一帧画面变化 Δ167.7，在计划的那一帧上。
+- 手机版 −14.0 LUFS、−1.7 dBTP，也全部通过。
+- 从成片抽帧看过结尾：一道光画出新月、星一个角一个角亮、说明字幕、片名、“That day…”、名字、出处、淡出。联系表：[contact-sheet-v2-ending.jpg](contact-sheet-v2-ending.jpg)（全是自己画的帧）。
+
+缺口（追加）：
+- 新月和星的比例是目测的，没有照国旗的官方制图规范。
+- “bintangnya berbucu 11” 这句马来文没有人看过。
+
+文件指纹（换结尾以后，SHA-256）：
+- 上面第二版记的 `out/merdeka.mp4`、`out/merdeka-phone.mp4` 是换结尾之前那一次渲染，那两个文件已经被这一次覆盖了。
+- `out/merdeka.mp4`（不提交）57,954,072 字节 `643526ce18b81efa00b1879e59b396ddffe9c0c7c3bbe538fd96d810daf34ccb`
+- `out/merdeka-phone.mp4`（CRF 25，不提交）18,184,792 字节 `e65c27107c9dcd476808c929044f3e4c02eb1921e0ae481fd597c4a11128700b`
+- `public/audio/merdeka.wav`（不提交，没变）`e0ddb88fe988d35a11aef72b8c4cf9d38ebdfe471bdd50c4268cca708a0f55f6`
+- `src/merdeka/timeline.ts` `b0af5f90d3919abdaaff69d3233518ad0b5293556b2ead09bfca347080c91a10`（只改了切点说明的文字）
+- `src/merdeka/content.ts` `c85c9d00309c6e9e2f08c3ac1d2bc7069efbb05a1fbce85c07eb2198933e4e95`
+- `src/merdeka/scenes/Celebration.tsx` `a7dd386aa46180e1914b5dfbd516e333734cea12d8ee30ce0810a9e9c6ada265`
+- [contact-sheet-v2-ending.jpg](contact-sheet-v2-ending.jpg) `1f0ac80a0e37c9511ac4abdbea2b28617eb3c3178a308f24e4fa72106c683983`

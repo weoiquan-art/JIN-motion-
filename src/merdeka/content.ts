@@ -46,6 +46,9 @@ export const TEXT = {
   dayTag: "DAY 0",
   title: { en: "558 days. One word. Seven times.", zh: "558 天，一个词，七声。", ms: "558 hari. Satu perkataan. Tujuh laungan." } as Line,
   final: { en: "That day, Malaya became independent.", zh: "这一天，马来亚独立。", ms: "Hari itu, Tanah Melayu merdeka." } as Line,
+  // the ending's emblem: the crescent and star of the Federation of Malaya's flag (1950–1963),
+  // whose star had 11 points, one for each state (14 from 1963)
+  star: { en: ["In 1957 the star had 11 points,", "one for each state."], zh: "1957 年的星有 11 个角，一个角代表一个州。", ms: "Pada tahun 1957, bintangnya berbucu 11: satu bagi setiap negeri." },
   credits: ["Archive footage: Filem Negara Malaysia · FINAS", "Tunku Abdul Rahman proclaims independence · Stadium Merdeka · 31.08.1957"],
 };
 

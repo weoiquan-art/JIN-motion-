@@ -15,7 +15,7 @@ import { B } from "./timeline.ts";
 
 // 七声 Merdeka，第二版（2026-12-05 晚）：问句钩子（他真声的 "Mer-de-KA!" 落在第二次 Drop 上）
 // → 558 天倒数 → 画出来的他踩着拍子走上台 → 对位剪辑进 1957 年的真实影像 → 七声原样，越来越满的
-// 蓄力 → 第 100 拍全部抽掉 → 第七声的回应上最后的大 Drop → 金色体育场。
+// 蓄力 → 第 100 拍全部抽掉 → 第七声的回应上最后的大 Drop → 1957 年国旗的金色新月和 11 角星。
 // 字幕英文为主，华文、马来文为辅。时间都在 timeline.ts；画面里的字在 content.ts。
 
 // short white flashes: the answer, the road, the first step, the arrival, the match cut, the drop
