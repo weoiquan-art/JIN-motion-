@@ -508,6 +508,7 @@ JIN 选了“新月和 11 角星（推荐）”。
 
 - `out/merdeka.mp4`（不提交）114,330,814 字节 `43f6714d2de4b405c95dd40b3f57b08df96e3141b7f010f4c01ea47e30a3a387`
 - `out/merdeka-phone.mp4`（手机看的压缩版，CRF 25，不提交）33,689,400 字节 `d9e0a051d1ab402ed37a5b550fe49c2a50e0fddbf6b81ec006c64cb68def4a94`
+- `out/merdeka-phone-small.mp4`（CRF 27，不提交）25,945,399 字节 `eda2d1f8ebd311f61551aced4533db0cbb08a24f80a3255ee89094e141b3510e`。CRF 25 的手机版有 32.1 MiB，超过远程查看（手机、网页）30 MiB 的上传上限，发不到手机上，所以另压了这一版发给 JIN；自检同样全部通过（−14.0 LUFS、−2.2 dBTP）。
 - `public/audio/merdeka.wav`（不提交）`a87c087765cab03f893ab2db80f2404e455b60a30bf0624d22cee066cc51d1d5`
 - `src/merdeka/timeline.ts` `4df1393e8e8811199fa040f83c99344974eb2d6b8473e4adfed3a188085c892e`（渲染之后只改了上面那一条自检标记）
 - `src/merdeka/beat.ts` `827bc0fa18e7d36a54dbf55992301f795f1f73e71ffa4de434a00a1b4fe42873`

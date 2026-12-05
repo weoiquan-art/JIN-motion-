@@ -36,6 +36,7 @@
 - （槟城大桥片）`--scale=2/3` 出 720p 会报错：高度算出来是 720.000000036，不是整数。改成先用 `--scale=0.5` 渲一版自检（62 秒约 2 分钟），再渲 1080p，720p 用 ffmpeg lanczos 从 1080p 缩。
 - （自责科普片）在 JIN 的 Windows 电脑上本地渲染：`npx remotion render src/index.ts <Composition> out/<名字>.mp4 --codec=h264`，第一次会自己下载 Chrome Headless Shell（约 113 MB）；1920×1080、2,784 帧约 1 分 50 秒（12 核）。批量静帧用 `scripts/stills.mjs`（不设 `REMOTION_BROWSER` 就用自带浏览器）。
 - （邮编片）1080×1920、2,040 帧，地图大移动时 6–12 次运动模糊采样，本机整片约 10 分钟。用 ffmpeg 的 `select` 一次抽多帧时，输出按时间排序，拿来改名的帧号列表也要先排序（那次没排，拼图上的标签错位）。
+- （七声 Merdeka 第三版）发给 JIN 在手机上看的文件要小于 30 MiB（远程查看的上传上限，超过了只有这台电脑的桌面应用看得到）。1080×1920、134 秒的片子，x264 `-preset slow` CRF 25 是 32 MiB，CRF 27 是 25 MiB；片子长了就先算大小，必要时提高 CRF。
 - （槟城大桥片）给 Studio 调的片子：props 用 zod schema，`defaultProps` 直接写在 `<Composition>` 上（官方 skill 的要求，Studio 才能写回）。这样文字就不在单独的常量文件里了，所以字体脚本改成扫描 `src/Root.tsx` 和片子目录里的所有字；合成里再检查一遍 props 里的字，缺字就报错，提示先跑字体下载。
 
 **代码格式**
