@@ -11,6 +11,9 @@ import * as Free from "./intro-free/beat.ts";
 import { IntroFree } from "./intro-free/IntroFree";
 import * as V2 from "./intro-v2/timeline.ts";
 import * as PC from "./postcode/beat.ts";
+import * as MK from "./merdeka/beat.ts";
+import { Merdeka } from "./merdeka/Merdeka";
+import { DURATION as MK_DURATION } from "./merdeka/timeline.ts";
 import { PostcodeFilm } from "./postcode/Postcode";
 import { TIMELINES as PC_TL } from "./postcode/timeline.ts";
 import * as SB from "./self-blame/beat.ts";
@@ -52,6 +55,14 @@ export const RemotionRoot: React.FC = () => {
         fps={Free.FPS}
         width={Free.WIDTH}
         height={Free.HEIGHT}
+      />
+      <Composition
+        id="Merdeka"
+        component={Merdeka}
+        durationInFrames={MK_DURATION}
+        fps={MK.FPS}
+        width={MK.WIDTH}
+        height={MK.HEIGHT}
       />
       <Composition
         id="PostcodeEleven"

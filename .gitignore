@@ -22,3 +22,7 @@ public/audio/postcode-*.wav
 public/postcode/vo/
 public/postcode/bank/
 public/postcode/stems/
+
+# Merdeka (2026-12-05): FINAS / Filem Negara archive footage and a commercial song, not ours
+public/merdeka/
+public/audio/merdeka*.wav
