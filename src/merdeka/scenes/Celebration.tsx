@@ -127,40 +127,50 @@ export const Celebration: React.FC = () => {
           {TEXT.word}!
         </Serif>
       </Land>
-      <Land s={s} from={at(B.dropDate)} x={540} y={CY + 64}>
-        <Serif size={46} weight={700} spacing={6}>
-          {TEXT.hudDate}
+      <Land s={s} from={at(B.dropDate)} x={540} y={CY + 62}>
+        <Serif size={46} weight={800} spacing={2}>
+          {TEXT.theDate.en}
+        </Serif>
+        <Serif size={28} weight={600} color={C.sub} style={{ marginTop: 8 }}>
+          {TEXT.theDate.zh} · {TEXT.theDate.ms}
         </Serif>
       </Land>
-      {/* title above the stadium */}
-      <Land s={s} from={at(B.title)} x={540} y={250} rise={40} scaleFrom={1.3}>
-        <Serif size={150} gold weight={900} spacing={20}>
+      {/* the title above the stadium: the hook's question, answered */}
+      <Land s={s} from={at(B.title)} x={540} y={200} rise={40} scaleFrom={1.12}>
+        <Serif size={50} gold weight={900}>
+          {TEXT.title.en}
+        </Serif>
+        <Serif size={40} weight={800} style={{ marginTop: 18 }}>
           {TEXT.title.zh}
         </Serif>
-      </Land>
-      <Land s={s} from={at(B.title + 1)} x={540} y={430}>
-        <Serif size={32} weight={600} spacing={10} color={C.sub}>
-          {TEXT.title.en} · {TEXT.word}
+        <Serif size={30} weight={600} color={C.sub} style={{ marginTop: 12 }}>
+          {TEXT.title.ms}
         </Serif>
       </Land>
       {/* that day */}
-      <Land s={s} from={at(B.final)} x={540} y={1360}>
-        <Serif size={60} weight={800}>
-          {TEXT.final.zh}
-        </Serif>
-        <Serif size={28} weight={600} color={C.gold} style={{ marginTop: 10 }}>
+      <Land s={s} from={at(B.final)} x={540} y={1330}>
+        <Serif size={44} weight={800}>
           {TEXT.final.en}
         </Serif>
+        <Serif size={38} weight={700} color={C.sub} style={{ marginTop: 14 }}>
+          {TEXT.final.zh}
+        </Serif>
+        <Serif size={30} weight={600} gold style={{ marginTop: 10 }}>
+          {TEXT.final.ms}
+        </Serif>
       </Land>
-      <Land s={s} from={at(B.who)} x={540} y={1530}>
-        <Serif size={34} weight={700} color={C.sub}>
-          {TEXT.name.zh} · {TEXT.name.en}
+      <Land s={s} from={at(B.who)} x={540} y={1560}>
+        <Serif size={38} weight={800}>
+          {TEXT.name.en} · {TEXT.name.zh}
+        </Serif>
+        <Serif size={26} weight={600} color={C.sub} style={{ marginTop: 8 }}>
+          {TEXT.role.en} · {TEXT.role.zh} · {TEXT.role.ms}
         </Serif>
       </Land>
       {/* credits */}
-      <div style={{ position: "absolute", left: 40, right: 40, top: 1690, textAlign: "center", opacity: 0.8 * pop(s - at(B.credits), 10) }}>
+      <div style={{ position: "absolute", left: 40, right: 40, top: 1736, textAlign: "center", opacity: 0.95 * pop(s - at(B.credits), 10) }}>
         {TEXT.credits.map((c) => (
-          <Serif key={c} size={21} weight={500} color={C.faint} style={{ whiteSpace: "normal", lineHeight: 1.6 }}>
+          <Serif key={c} size={24} weight={600} color={C.sub} style={{ whiteSpace: "normal", lineHeight: 1.55 }}>
             {c}
           </Serif>
         ))}

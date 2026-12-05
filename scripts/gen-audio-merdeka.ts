@@ -1,32 +1,35 @@
 // Mixes the Merdeka soundtrack into public/audio/merdeka.wav (not committed: a commercial
-// song and archive sound).
-//   · the song (public/merdeka/song.mp3, JIN's "remotion歌"): film beats 0–16 from song beat
-//     152, then from song beat 200 (one chorus phrase later, same place in the phrase), 10 ms
-//     crossfade at the join; +17 dB (the file is a quiet rip, −33 LUFS); low-passed under the
-//     archive as src/merdeka/timeline.ts MUSIC.filter says (two biquads, 24 dB/octave), dry
-//     when the filter is open;
-//   · the archive's own sound (public/merdeka/archive.mp4): his last line and the seven
-//     "Merdeka!" with the crowd's answers, placed piece by piece (ARCHIVE_AUDIO), 50 ms
-//     crossfades inside the crowd's roar; the seventh answer fades under the drop;
-//   · a few effects from JIN's bank (public/postcode/bank/sfx): whooshes on the drawing's
-//     whips and the title, a soft sub hit on the match cut, a sub hit on the drop — each
-//     placed so its attack (scripts/postcode/onset.ts) is on the exact beat;
+// song and archive sound). Second version (2026-12-05 evening):
+//   · the song (public/merdeka/song.mp3, JIN's "remotion歌") uncut from song beat 152, +17 dB
+//     (the file is a quiet rip, −33 LUFS); low-passed and turned up and down as
+//     src/merdeka/timeline.ts MUSIC.filter says (two biquads, 24 dB/octave; dry when open):
+//     muffled under his reading, opening up shout by shout, silent from beat 100, whole on
+//     the drop; ducked under each of his shouts (DUCK);
+//   · the archive's own sound (public/merdeka/archive.mp4): the fifth shout in the hook, his
+//     reading (piece A at the match cut), then everything from 56.95 s unbroken — his last
+//     line, the cheer, the seven "Merdeka!" exactly as recorded — until the seventh answer,
+//     which lands on the drop and fades under it;
+//   · the build, made here: a snare roll on the song's grid (eighths, sixteenths, thirty-
+//     seconds over beats 88–100) and a rising band of noise, both ducked under his shouts;
+//     soft footsteps on the walk's beats;
+//   · effects from JIN's bank (public/postcode/bank/sfx), each placed so its attack
+//     (scripts/postcode/onset.ts) is on the exact beat;
 // then −14 LUFS with ffmpeg's loudnorm (linear; a limiter first if the peaks need it).
-// Stems (music, archive, sfx) and hits.json go to public/merdeka/stems/ for the self-check.
+// Stems (music, archive, build, sfx) and hits.json go to public/merdeka/stems/ for the self-check.
 //   npm run audio:merdeka
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { B as BEAT_DATA } from "../src/merdeka/timeline.ts";
 import { SAMPLE_RATE as SR, sampleAt, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
-import { ARCHIVE_AUDIO, DURATION, MUSIC, ROAR_FADE } from "../src/merdeka/timeline.ts";
+import { ARCHIVE_AUDIO, B, BUILD, DUCK, DURATION, MUSIC, ROAR_FADE, ROLLS, SHOUT_T, STEPS } from "../src/merdeka/timeline.ts";
 import { mainAttack } from "./postcode/onset.ts";
 
 const FPS = 30;
 const N = Math.round((DURATION / FPS) * SR);
 type Bus = [Float32Array, Float32Array];
 const bus = (): Bus => [new Float32Array(N), new Float32Array(N)];
+const db = (x: number) => 10 ** (x / 20);
 const load = (file: string): Bus => {
   const buf = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-map", "0:a:0", "-f", "f32le", "-acodec", "pcm_f32le", "-ac", "2", "-ar", String(SR), "-"], { maxBuffer: 1 << 30 });
   const all = new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
@@ -59,28 +62,53 @@ const writeWav = (path: string, l: Float32Array, r: Float32Array, scale = 1) => 
   h.writeUInt32LE(data.length, 40);
   writeFileSync(path, Buffer.concat([h, data]));
 };
+// biquad coefficients [b0 b1 b2 a1 a2] (normalised)
+const biq = (kind: "lp" | "hp" | "bp", hz: number, q = Math.SQRT1_2) => {
+  const w0 = (2 * Math.PI * Math.min(hz, SR * 0.45)) / SR;
+  const c = Math.cos(w0);
+  const al = Math.sin(w0) / (2 * q);
+  const a0 = 1 + al;
+  if (kind === "lp") return [(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, (-2 * c) / a0, (1 - al) / a0];
+  if (kind === "hp") return [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, (-2 * c) / a0, (1 - al) / a0];
+  return [al / a0, 0, -al / a0, (-2 * c) / a0, (1 - al) / a0];
+};
+// a deterministic noise source
+let seed = 0x9e3779b9;
+const rnd = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296 * 2 - 1;
+};
+
+// ------------------------------------------------------------------ ducking under his shouts
+const duckW = new Float32Array(N);
+for (const T of SHOUT_T) {
+  const a = T - DUCK.before;
+  const h = T + DUCK.hold;
+  const r = h + DUCK.release;
+  for (let i = Math.max(0, sampleAt(a)); i < Math.min(N, sampleAt(r)); i++) {
+    const t = i / SR;
+    const w = t < T ? (t - a) / DUCK.before : t < h ? 1 : 1 - (t - h) / DUCK.release;
+    duckW[i] = Math.max(duckW[i], Math.min(1, Math.max(0, w)));
+  }
+}
+const DUCK_G = db(DUCK.db);
+const duck = (i: number) => 1 - (1 - DUCK_G) * duckW[i];
 
 // ------------------------------------------------------------------ the song
-const SONG_GAIN = 10 ** (17 / 20);
+const SONG_GAIN = db(17);
 const song = load(`public/${MUSIC.file}`);
 const music = bus();
-const XFM = Math.round(0.01 * SR);
-MUSIC.segments.forEach((seg, si) => {
-  const d0 = sampleAt(seg.filmFrom);
-  const d1 = Math.min(N, sampleAt(seg.filmTo));
-  const s0 = sampleAt(seg.songFrom);
-  for (let d = d0 - (si > 0 ? XFM : 0); d < d1 + (si < MUSIC.segments.length - 1 ? XFM : 0); d++) {
-    if (d < 0 || d >= N) continue;
-    const s = s0 + (d - d0);
-    if (s < 0 || s >= song[0].length) continue;
-    let w = 1;
-    if (si > 0 && d < d0 + XFM) w = Math.sin((Math.PI / 2) * ((d - (d0 - XFM)) / (2 * XFM)));
-    if (si < MUSIC.segments.length - 1 && d >= d1 - XFM) w = Math.min(w, Math.cos((Math.PI / 2) * ((d - (d1 - XFM)) / (2 * XFM))));
-    music[0][d] += song[0][s] * w * SONG_GAIN;
-    music[1][d] += song[1][s] * w * SONG_GAIN;
+{
+  const s0 = sampleAt(MUSIC.songFrom);
+  for (let d = 0; d < N; d++) {
+    const s = s0 + d;
+    if (s >= song[0].length) break;
+    music[0][d] = song[0][s] * SONG_GAIN;
+    music[1][d] = song[1][s] * SONG_GAIN;
   }
-});
-// the filter / gain automation
+}
 const keyAt = (t: number) => {
   const K = MUSIC.filter;
   if (t <= K[0].t) return K[0];
@@ -100,18 +128,11 @@ const keyAt = (t: number) => {
   for (let i = 0; i < N; i++) {
     if (i % 64 === 0) {
       const k = keyAt(i / SR);
-      if (k.hz < 18000) {
-        const w0 = (2 * Math.PI * k.hz) / SR;
-        const c = Math.cos(w0);
-        const al = Math.sin(w0) / (2 * Math.SQRT1_2);
-        const a0 = 1 + al;
-        co = [(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, (-2 * c) / a0, (1 - al) / a0];
-      } else co = [];
+      co = k.hz < 18000 ? biq("lp", k.hz) : [];
     }
-    const g = 10 ** (keyAt(i / SR).db / 20);
+    const g = db(keyAt(i / SR).db) * duck(i);
     for (let ch = 0; ch < 2; ch++) {
       const x = music[ch][i];
-      let y = x;
       const s = st[ch];
       // keep the filter running so it is warm when it closes
       const [b0, b1, b2, a1, a2] = co.length ? co : [1, 0, 0, 0, 0];
@@ -125,14 +146,13 @@ const keyAt = (t: number) => {
       s[4] = y1;
       s[7] = s[6];
       s[6] = y2;
-      y = co.length ? y2 : x;
-      music[ch][i] = y * g;
+      music[ch][i] = (co.length ? y2 : x) * g;
     }
   }
 }
 
 // ------------------------------------------------------------------ the archive's sound
-const ARCH_GAIN = 10 ** (6 / 20);
+const ARCH_GAIN = db(6);
 const arch = load(`public/${ARCHIVE.file}`);
 const archive = bus();
 for (const p of ARCHIVE_AUDIO) {
@@ -147,7 +167,7 @@ for (const p of ARCHIVE_AUDIO) {
     let w = 1;
     if (i < fi) w = Math.sin((Math.PI / 2) * (i / fi));
     if (i >= len - fo) w = Math.min(w, Math.cos((Math.PI / 2) * ((i - (len - fo)) / fo)));
-    if (p.id === "shout7") {
+    if (p.id === "readB") {
       const t = d / SR;
       if (t > ROAR_FADE.from) w *= Math.max(0, 1 - (t - ROAR_FADE.from) / (ROAR_FADE.to - ROAR_FADE.from)) ** 1.5;
     }
@@ -156,41 +176,148 @@ for (const p of ARCHIVE_AUDIO) {
   }
 }
 
+// ------------------------------------------------------------------ the build (made here)
+const build = bus();
+const addMono = (b: Bus, i: number, v: number, pan = 0) => {
+  if (i < 0 || i >= N) return;
+  b[0][i] += v * (1 - pan);
+  b[1][i] += v * (1 + pan);
+};
+const BUILD_HITS: { t: number; db: number }[] = [];
+// snare: a noise crack (high-passed) and a short tonal body, on the song's grid
+const snare = (t: number, gdb: number, body: number) => {
+  const i0 = sampleAt(t);
+  const len = Math.round(0.22 * SR);
+  const hp = biq("hp", 1700);
+  const bp = biq("bp", 3800, 0.9);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, v1 = 0, v2 = 0;
+  const g = db(gdb);
+  for (let j = 0; j < len; j++) {
+    const tt = j / SR;
+    const n = rnd();
+    const h = hp[0] * n + hp[1] * x1 + hp[2] * x2 - hp[3] * y1 - hp[4] * y2;
+    x2 = x1; x1 = n; y2 = y1; y1 = h;
+    const p = bp[0] * h + bp[1] * u1 + bp[2] * u2 - bp[3] * v1 - bp[4] * v2;
+    u2 = u1; u1 = h; v2 = v1; v1 = p;
+    const env = Math.min(1, tt / 0.0015) * Math.exp(-tt / 0.065);
+    const tone = Math.sin(2 * Math.PI * body * tt) * Math.exp(-tt / 0.03) * 0.6;
+    const v = (0.55 * h + 0.9 * p) * env + tone * Math.min(1, tt / 0.001);
+    addMono(build, i0 + j, v * g * duck(Math.min(N - 1, Math.max(0, i0 + j))), 0.08 * Math.sin(t * 7));
+  }
+  BUILD_HITS.push({ t, db: gdb });
+};
+const lastBeat = BUILD.roll[BUILD.roll.length - 1].to;
+for (const seg of BUILD.roll) {
+  for (let b = seg.from; b < seg.to - 1e-6; b += seg.step) {
+    const u = (b - BUILD.roll[0].from) / (lastBeat - BUILD.roll[0].from);
+    // louder towards the silence; the off-beats of each pair a little softer
+    const accent = Math.abs(b - Math.round(b)) < 1e-6 ? 0 : -2.5;
+    snare(tOf(b), -18 + 10 * u ** 1.3 + accent, 190 + 140 * u);
+  }
+}
+// the riser: a band of noise sweeping up, louder towards the silence, cut on it
+{
+  const a = sampleAt(tOf(BUILD.riser.from));
+  const z = sampleAt(tOf(BUILD.riser.to));
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  let co = biq("bp", BUILD.riser.hz0, 1.4);
+  for (let i = a; i < z; i++) {
+    const u = (i - a) / (z - a);
+    if ((i - a) % 64 === 0) co = biq("bp", BUILD.riser.hz0 * (BUILD.riser.hz1 / BUILD.riser.hz0) ** u, 1.4);
+    const n = rnd();
+    const y = co[0] * n + co[1] * x1 + co[2] * x2 - co[3] * y1 - co[4] * y2;
+    x2 = x1; x1 = n; y2 = y1; y1 = y;
+    const g = db(-29 + 19 * u ** 1.5) * Math.min(1, (z - i) / (0.012 * SR)) * duck(i);
+    addMono(build, i, y * g * 2.2, 0);
+  }
+}
+// footsteps on the walk: a low thump and a small click
+for (const n of STEPS) {
+  const t = tOf(n);
+  const i0 = sampleAt(t);
+  const soft = n === STEPS[STEPS.length - 1] ? db(-4) : 1;
+  const hp = biq("hp", 2200);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let j = 0; j < Math.round(0.18 * SR); j++) {
+    const tt = j / SR;
+    const thump = Math.sin(2 * Math.PI * (92 - 30 * tt / 0.18) * tt) * Math.exp(-tt / 0.055) * Math.min(1, tt / 0.003);
+    const nz = rnd();
+    const c = hp[0] * nz + hp[1] * x1 + hp[2] * x2 - hp[3] * y1 - hp[4] * y2;
+    x2 = x1; x1 = nz; y2 = y1; y1 = c;
+    const click = c * Math.exp(-tt / 0.006);
+    addMono(build, i0 + j, (db(-17) * thump + db(-30) * click) * soft, 0);
+  }
+}
+
+// the silence before the drop: nothing of the build rings into it (10 ms fade on beat 100)
+{
+  const a = sampleAt(tOf(B.mute));
+  const f = Math.round(0.01 * SR);
+  for (let i = a; i < Math.min(N, sampleAt(tOf(B.drop))); i++) {
+    const w = i < a + f ? 1 - (i - a) / f : 0;
+    build[0][i] *= w;
+    build[1][i] *= w;
+  }
+}
+
 // ------------------------------------------------------------------ effects from the bank
 type Meta = { from: number; to: number; file: string | null; align: number };
 const manifest = JSON.parse(readFileSync("public/postcode/bank/manifest.json", "utf-8")) as { sfx: Record<string, Meta> };
 const fx = bus();
 const HITS: { t: number; name: string; gain: number }[] = [];
-const hit = (name: string, t: number, gain: number, to?: number) => {
+const cache = new Map<string, Bus>();
+const src = (name: string) => {
   const m = manifest.sfx[name];
-  const src = load(`public/postcode/bank/sfx/${m.file}`);
+  if (!cache.has(name)) cache.set(name, load(`public/postcode/bank/sfx/${m.file}`));
+  return { m, b: cache.get(name) as Bus };
+};
+const hit = (name: string, t: number, gain: number, to?: number) => {
+  const { m, b: s } = src(name);
   const a = Math.round(m.from * SR);
-  const b = Math.min(src[0].length, Math.round((to ?? m.to) * SR));
-  const mid = new Float32Array(b - a).map((_, i) => (src[0][a + i] + src[1][a + i]) / 2);
-  const att = mainAttack(mid, SR);
-  if (att === null) throw new Error(`${name} has no attack`);
+  const z = Math.min(s[0].length, Math.round((to ?? m.to) * SR));
+  const mid = new Float32Array(z - a).map((_, i) => (s[0][a + i] + s[1][a + i]) / 2);
+  // the attack as measured; for a sound that starts on its attack, the bank's own align mark
+  const att = mainAttack(mid, SR) ?? Math.round((m.align - m.from) * SR);
   const d0 = sampleAt(t) - att;
-  for (let i = 0; i < b - a; i++) {
+  for (let i = 0; i < z - a; i++) {
     const d = d0 + i;
     if (d < 0 || d >= N) continue;
-    const env = Math.min(1, i / (0.003 * SR), (b - a - i) / (0.02 * SR));
-    fx[0][d] += src[0][a + i] * gain * env;
-    fx[1][d] += src[1][a + i] * gain * env;
+    const env = Math.min(1, i / (0.003 * SR), (z - a - i) / (0.02 * SR));
+    fx[0][d] += s[0][a + i] * gain * env;
+    fx[1][d] += s[1][a + i] * gain * env;
   }
   HITS.push({ t, name, gain });
 };
-hit("map_line_whoosh_01", tOf(BEAT_DATA.whip1), 0.22, 0.5);
-hit("map_line_whoosh_01", tOf(BEAT_DATA.whip2), 0.26, 0.5);
-hit("cutaway_sub_hit_03", tOf(BEAT_DATA.match), 0.3);
-hit("cutaway_sub_hit_01", tOf(BEAT_DATA.drop), 0.45);
-hit("map_line_whoosh_01", tOf(BEAT_DATA.title), 0.2, 0.5);
+// a stretch of a loop, from its start, faded at both ends (the counter's ticks)
+const place = (name: string, t: number, dur: number, gain: number) => {
+  const { m, b: s } = src(name);
+  const a = Math.round(m.from * SR);
+  const len = Math.min(Math.round(dur * SR), s[0].length - a);
+  const d0 = sampleAt(t);
+  for (let i = 0; i < len; i++) {
+    const d = d0 + i;
+    if (d < 0 || d >= N) continue;
+    const env = Math.min(1, i / (0.005 * SR), (len - i) / (0.03 * SR));
+    fx[0][d] += s[0][a + i] * gain * env;
+    fx[1][d] += s[1][a + i] * gain * env;
+  }
+};
+hit("cutaway_sub_hit_02", tOf(B.answer), 0.32);
+hit("map_line_whoosh_01", tOf(B.road), 0.2, 0.5);
+for (const b of [B.road, B.m2, B.m3]) hit("tech_glass_pop_01", tOf(b), 0.22);
+for (const r of ROLLS) place("data_counter_tick_01", tOf(r.from), tOf(r.to) - tOf(r.from), 0.34);
+hit("cutaway_sub_hit_03", tOf(B.walk), 0.26);
+hit("map_line_whoosh_02", tOf(B.arrive), 0.16);
+hit("cutaway_sub_hit_03", tOf(B.match), 0.3);
+hit("cutaway_sub_hit_01", tOf(B.drop), 0.5);
+hit("map_line_whoosh_01", tOf(B.title), 0.2, 0.5);
 
 // ------------------------------------------------------------------ mix and loudness
 const L = new Float32Array(N);
 const R = new Float32Array(N);
 for (let i = 0; i < N; i++) {
-  L[i] = music[0][i] + archive[0][i] + fx[0][i];
-  R[i] = music[1][i] + archive[1][i] + fx[1][i];
+  L[i] = music[0][i] + archive[0][i] + build[0][i] + fx[0][i];
+  R[i] = music[1][i] + archive[1][i] + build[1][i] + fx[1][i];
 }
 const dir = "public/merdeka/stems";
 mkdirSync(dir, { recursive: true });
@@ -222,10 +349,11 @@ const ln = spawnSync(
 const m3 = JSON.parse(ln.slice(ln.lastIndexOf("{"), ln.lastIndexOf("}") + 1)) as Record<string, string>;
 if (m3.normalization_type !== "linear") throw new Error(`loudnorm went ${m3.normalization_type}`);
 const total = -14 - Number(m1.input_i) + (-14 - Number(m2.input_i));
-const g = 10 ** (total / 20);
+const g = db(total);
 writeWav(`${dir}/music.wav`, music[0], music[1], g);
 writeWav(`${dir}/archive.wav`, archive[0], archive[1], g);
+writeWav(`${dir}/build.wav`, build[0], build[1], g);
 writeWav(`${dir}/sfx.wav`, fx[0], fx[1], g);
-writeFileSync(`${dir}/hits.json`, JSON.stringify(HITS));
+writeFileSync(`${dir}/hits.json`, JSON.stringify({ bank: HITS, build: BUILD_HITS }));
 rmSync(raw);
 console.log(`${out}  ${(N / SR).toFixed(2)} s  input ${Number(m1.input_i).toFixed(1)} LUFS → −14 (${total >= 0 ? "+" : ""}${total.toFixed(1)} dB${limited ? ", limiter" : ""})  output ${m3.output_i} LUFS, ${m3.output_tp} dBTP`);

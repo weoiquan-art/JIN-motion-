@@ -1,20 +1,21 @@
-// Self-check for the Merdeka film:
+// Self-check for the Merdeka film (second version):
 //   npm run check:merdeka                     → out/merdeka.mp4
 //   npm run check:merdeka -- public/audio/merdeka.wav   (sound only)
 //  [1] loudness and true peak (−14 LUFS, ≤ −1.5 dBTP)
-//  [2] the song's beat in the film (both pieces of the song, across the jump at beat 16)
-//  [3] the two drops: beat 4 (the lights) and beat 72 (the last one)
-//  [4] the seven "Merdeka!": where his voice starts (harmonics in the archive stem) vs. the beat
-//  [5] the voice over the music: voice band (800 Hz–3 kHz) of the archive vs. the music
-//  [6] the seventh shout alone: the music in beats 68–72 vs. the archive
-//  [7] picture: each planned cut and each shout's punch shows on its frame
+//  [2] the song's beat in the film (the song is uncut: before the archive and after the drop)
+//  [3] the two drops: beat 4 (the answer) and beat 104 (the last one)
+//  [4] the archive where the timeline puts it: "KA" of the hook on beat 4, and the seven
+//      "Merdeka!" exactly where 1957 put them (one unbroken piece; how far each is from a beat)
+//  [5] his voice over the music and the build (voice band 800 Hz–3 kHz)
+//  [6] the build: the music and the build louder bar by bar, then silent from beat 100
+//  [7] picture: each planned cut, each shout's punch and the drop show on their frames
 // Stems from `npm run audio:merdeka` (public/merdeka/stems/, not committed).
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { FPS, P, SAMPLE_RATE as SR, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
-import { B, CUES, DURATION } from "../src/merdeka/timeline.ts";
+import { B, CUES, DUCK, DURATION, filmOf, SHOUT_BEAT, SHOUT_T, TEASER_AT } from "../src/merdeka/timeline.ts";
 import { onsetRatio } from "./postcode/onset.ts";
 
 const file = process.argv[2] ?? "out/merdeka.mp4";
@@ -66,12 +67,41 @@ const biquad = (x: Float32Array, fc: number, kind: "lp" | "hp") => {
   }
   return y;
 };
-const rmsDb = (x: Float32Array, a: number, b: number) => {
+const rmsDb = (x: Float32Array, a: number, b: number, skip?: (t: number) => boolean) => {
   let s = 0;
+  let n = 0;
   const i0 = Math.max(0, Math.round(a * SR));
   const i1 = Math.min(x.length, Math.round(b * SR));
-  for (let i = i0; i < i1; i++) s += x[i] * x[i];
-  return 10 * Math.log10(s / Math.max(1, i1 - i0) + 1e-14);
+  for (let i = i0; i < i1; i++) {
+    if (skip && skip(i / SR)) continue;
+    s += x[i] * x[i];
+    n++;
+  }
+  return 10 * Math.log10(s / Math.max(1, n) + 1e-14);
+};
+// normalised cross-correlation of a stretch of the original recording against a stem, around a film time
+const findIn = (src: Float32Array, srcT: number, stem: Float32Array, filmT: number, len = 0.3, win = 0.06) => {
+  const s0 = Math.round(srcT * SR);
+  const n = Math.round(len * SR);
+  const t0 = Math.round(filmT * SR);
+  let ee = 0;
+  for (let j = 0; j < n; j += 2) ee += src[s0 + j] ** 2;
+  let best = -Infinity;
+  let lag = 0;
+  for (let d = -Math.round(win * SR); d <= Math.round(win * SR); d += 2) {
+    let c = 0;
+    let e2 = 0;
+    for (let j = 0; j < n; j += 2) {
+      c += src[s0 + j] * stem[t0 + d + j];
+      e2 += stem[t0 + d + j] ** 2;
+    }
+    const r = c / Math.sqrt(ee * e2 + 1e-12);
+    if (r > best) {
+      best = r;
+      lag = d;
+    }
+  }
+  return { ms: (lag / SR) * 1000, r: best };
 };
 
 console.log(`\n${file}`);
@@ -82,10 +112,11 @@ if (video) {
   if (Number(v.nb_frames) !== DURATION) fail(`${v.nb_frames} frames`);
 }
 const dir = "public/merdeka/stems";
-for (const s of ["music", "archive", "sfx"]) if (!existsSync(`${dir}/${s}.wav`)) throw new Error("run npm run audio:merdeka first");
-const mix = decode(file);
+for (const s of ["music", "archive", "build", "sfx"]) if (!existsSync(`${dir}/${s}.wav`)) throw new Error("run npm run audio:merdeka first");
 const music = decode(`${dir}/music.wav`);
 const archive = decode(`${dir}/archive.wav`);
+const build = decode(`${dir}/build.wav`);
+const bed = music.map((v, i) => v + build[i]);
 
 console.log("\n[1] 响度 / Loudness");
 {
@@ -98,8 +129,8 @@ console.log("\n[1] 响度 / Loudness");
 }
 
 const musicRatio = onsetRatio(music, SR);
-console.log("\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (60/124 s)");
-for (const [name, b0, b1] of [["before the jump", 4, 12], ["after the jump", 72, 102]] as const) {
+console.log("\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (60/124 s; the song is uncut)");
+for (const [name, b0, b1] of [["hook to the walk", 4, 30], ["after the drop", 104, 120]] as const) {
   const offs: number[] = [];
   for (let b = b0; b < b1; b += 0.5) {
     const a = attackNear(musicRatio, tOf(b) * 1000, 30);
@@ -113,62 +144,44 @@ for (const [name, b0, b1] of [["before the jump", 4, 12], ["after the jump", 72,
 }
 
 console.log("\n[3] Drop / The two drops");
-for (const b of [B.lightsOn, B.drop]) {
+for (const b of [B.answer, B.drop]) {
   const a = attackNear(musicRatio, tOf(b) * 1000, 40);
   console.log(`  beat ${b} at ${fmt(tOf(b), 3)} s: the song's hit ${sgn(a.ms - tOf(b) * 1000)} ms (${fmt(a.db)} dB)`);
   if (Math.abs(a.ms - tOf(b) * 1000) > 10) fail(`drop on beat ${b} off by ${fmt(a.ms - tOf(b) * 1000)} ms`);
 }
 
-console.log("\n[4] 七声 Merdeka / Where his voice starts vs. its beat");
+console.log("\n[4] 档案的位置 / The archive where the timeline puts it");
 {
-  const y = biquad(biquad(archive, 70, "hp"), 1000, "lp");
-  const win = Math.round(0.04 * SR);
-  const harm = (i: number) => {
-    let e = 0;
-    for (let j = 0; j < win; j++) e += y[i + j] * y[i + j];
-    if (e <= 1e-12) return 0;
-    let best = 0;
-    for (let lag = Math.round(SR / 450); lag <= Math.round(SR / 90); lag++) {
-      let c = 0;
-      for (let j = 0; j < win - lag; j += 2) c += y[i + j] * y[i + j + lag];
-      best = Math.max(best, (2 * c) / e);
-    }
-    return best;
-  };
-  void harm;
-  // The archive's own sound, 300 ms from each measured onset (spectrograms, src/merdeka/
-  // archive.ts), matched against the film's archive stem within ±60 ms of the beat
-  // (normalised cross-correlation): where it matches best is where his voice landed. Onset
-  // detection is no use here, the crowd's own "Merdeka!" has pitch too.
+  // the original recording, matched against the film's archive stem (normalised cross-
+  // correlation): onset detection is no use here, the crowd's own "Merdeka!" has pitch too
   const src = decode(`public/${ARCHIVE.file}`);
-  B.shouts.forEach((b, k) => {
-    const s0 = Math.round(ARCHIVE.shouts[k] * SR);
-    const len = Math.round(0.3 * SR);
-    const t0 = Math.round(tOf(b) * SR);
-    let ee = 0;
-    for (let j = 0; j < len; j += 2) ee += src[s0 + j] ** 2;
-    let best = -Infinity;
-    let lag = 0;
-    for (let d = -Math.round(0.06 * SR); d <= Math.round(0.06 * SR); d += 2) {
-      let c = 0;
-      let e2 = 0;
-      for (let j = 0; j < len; j += 2) {
-        c += src[s0 + j] * archive[t0 + d + j];
-        e2 += archive[t0 + d + j] ** 2;
-      }
-      const r = c / Math.sqrt(ee * e2 + 1e-12);
-      if (r > best) {
-        best = r;
-        lag = d;
-      }
-    }
-    const err = (lag / SR) * 1000;
-    console.log(`  ${k + 1}  beat ${b}  ${fmt(tOf(b), 3)} s  his voice ${sgn(err, 2)} ms from the beat  (match ${fmt(best, 3)})`);
-    if (!(Math.abs(err) <= 1) || best < 0.9) fail(`shout ${k + 1} ${fmt(err, 2)} ms from its beat (match ${fmt(best, 3)})`);
-  });
+  const ka = findIn(src, ARCHIVE.teaser.ka, archive, TEASER_AT + (ARCHIVE.teaser.ka - ARCHIVE.teaser.from), 0.25);
+  console.log(`  hook: "KA" of the fifth shout ${sgn(ka.ms, 2)} ms from beat ${B.answer} (match ${fmt(ka.r, 3)})`);
+  if (!(Math.abs(ka.ms) <= 1) || ka.r < 0.9) fail(`"KA" ${fmt(ka.ms, 2)} ms off beat ${B.answer}`);
+  const rd = findIn(src, ARCHIVE.readA.voice, archive, tOf(B.match) + (ARCHIVE.readA.voice - ARCHIVE.readA.from), 0.4);
+  console.log(`  his reading starts ${fmt((ARCHIVE.readA.voice - ARCHIVE.readA.from) * 1000, 0)} ms after the match cut: ${sgn(rd.ms, 2)} ms (match ${fmt(rd.r, 3)})`);
+  if (!(Math.abs(rd.ms) <= 1) || rd.r < 0.9) fail("the reading is not where the match cut needs it");
+  const marks: [string, number][] = [["his last line", ARCHIVE.lastLine.from], ["the first cheer", ARCHIVE.cheer], ...ARCHIVE.shouts.map((t, k) => [`shout ${k + 1}`, t] as [string, number]), ["the seventh answer", ARCHIVE.seventhAnswer]];
+  for (const [name, t] of marks) {
+    const m = findIn(src, t, archive, filmOf(t));
+    const fb = filmOf(t) / P;
+    const k = ARCHIVE.shouts.indexOf(t as (typeof ARCHIVE.shouts)[number]);
+    const beatNote = k >= 0 ? `  beat ${fmt(SHOUT_BEAT[k], 2)}, ${sgn((fb - Math.round(fb)) * P * 1000, 0)} ms from beat ${Math.round(fb)}` : `  beat ${fmt(fb, 2)}`;
+    console.log(`  ${name.padEnd(18)} archive ${fmt(t, 2)} s → film ${fmt(filmOf(t), 3)} s: ${sgn(m.ms, 2)} ms (match ${fmt(m.r, 3)})${beatNote}`);
+    if (!(Math.abs(m.ms) <= 1) || m.r < 0.9) fail(`${name} moved (${fmt(m.ms, 2)} ms, match ${fmt(m.r, 3)})`);
+  }
+  // unbroken: the gaps between the shouts are the original ones
+  const gaps = SHOUT_T.slice(1).map((t, k) => t - SHOUT_T[k]);
+  const orig = ARCHIVE.shouts.slice(1).map((t, k) => t - ARCHIVE.shouts[k]);
+  const worst = Math.max(...gaps.map((g, k) => Math.abs(g - orig[k])));
+  console.log(`  gaps between the shouts: ${gaps.map((g) => fmt(g, 2)).join(", ")} s (as recorded; largest change ${fmt(worst * 1000, 1)} ms)`);
+  if (worst > 0.001) fail("the shouts' spacing was changed");
+  const drop = filmOf(ARCHIVE.seventhAnswer) - tOf(B.drop);
+  console.log(`  the seventh answer vs. the drop: ${sgn(drop * 1000, 1)} ms`);
+  if (Math.abs(drop) > 0.01) fail("the seventh answer is not on the drop");
 }
 
-console.log("\n[5] 人声清楚 / His voice band over the music (800 Hz–3 kHz)");
+console.log("\n[5] 人声清楚 / His voice band over the music and the build (800 Hz–3 kHz)");
 {
   const band = (x: Float32Array) => {
     const lo = biquad(x, 800, "lp");
@@ -176,28 +189,44 @@ console.log("\n[5] 人声清楚 / His voice band over the music (800 Hz–3 kHz)
     return x.map((v, i) => v - lo[i] - hi[i]);
   };
   const vb = band(archive);
-  const mb = band(music);
-  const spans: [string, number, number][] = [["proclamation", tOf(B.match) + 1.4, tOf(27)], ...B.shouts.map((b, k) => [`shout ${k + 1}`, tOf(b), tOf(b) + 1.0] as [string, number, number])];
+  const mb = band(bed);
+  const a0 = tOf(B.match) + (ARCHIVE.readA.voice - ARCHIVE.readA.from);
+  const spans: [string, number, number][] = [
+    ["reading A", a0, a0 + (ARCHIVE.readA.voiceEnd - ARCHIVE.readA.voice)],
+    ["reading B", filmOf(ARCHIVE.readB.voice), filmOf(ARCHIVE.lastLine.to)],
+    ...SHOUT_T.map((t, k) => [`shout ${k + 1}`, t, t + 1.0] as [string, number, number]),
+  ];
   let worst = Infinity;
   for (const [name, a, b] of spans) {
     const d = rmsDb(vb, a, b) - rmsDb(mb, a, b);
     worst = Math.min(worst, d);
-    console.log(`  ${name.padEnd(13)} ${sgn(d)} dB`);
+    console.log(`  ${name.padEnd(10)} ${sgn(d)} dB`);
   }
   if (worst < 12) fail(`voice only ${fmt(worst)} dB over the music`);
 }
 
-console.log("\n[6] 第七声 / The seventh shout in the song's silent bar");
+console.log("\n[6] 蓄力 / The build: music + build per bar (outside the ducks), then the silence");
 {
-  // only the quiet half: in beats 70–72 the song builds into the drop under the crowd's answer
-  const m = rmsDb(music, tOf(68), tOf(70));
-  const a = rmsDb(archive, tOf(68), tOf(70));
-  console.log(`  beats 68–70: music ${fmt(m)} dB, archive ${fmt(a)} dB (${sgn(a - m)} dB)`);
-  if (a - m < 15) fail("the music is not out of the way of the seventh shout");
+  const inDuck = (t: number) => SHOUT_T.some((T) => t > T - DUCK.before && t < T + DUCK.hold + DUCK.release);
+  const bars: number[] = [];
+  const row: string[] = [];
+  for (let b = B.cheer; b < B.mute; b += 4) {
+    const v = rmsDb(bed, tOf(b), tOf(b + 4), inDuck);
+    bars.push(v);
+    row.push(`${b}: ${fmt(v)}`);
+  }
+  console.log(`  dB  ${row.join("  ")}`);
+  const rises = bars.slice(1).filter((v, i) => v > bars[i] - 0.3).length;
+  console.log(`  ${rises}/${bars.length - 1} bars at least as loud as the one before; last vs. first ${sgn(bars[bars.length - 1] - bars[0])} dB`);
+  if (bars[bars.length - 1] - bars[0] < 6) fail("the build does not grow");
+  const m = rmsDb(bed, tOf(B.mute) + 0.03, tOf(B.drop) - 0.01);
+  const a = rmsDb(archive, tOf(B.mute) + 0.03, tOf(B.drop) - 0.01);
+  console.log(`  beats ${B.mute}–${B.drop}: music + build ${fmt(m)} dB, archive ${fmt(a)} dB (${sgn(a - m)} dB)`);
+  if (a - m < 40) fail("the music is not silent before the drop");
 }
 
 if (video) {
-  console.log("\n[7] 画面 / Each cut and each shout's punch on its frame");
+  console.log("\n[7] 画面 / Each cut, each shout's punch and the drop on its frame");
   const W = 270;
   const H = 480;
   const frames = run("ffmpeg", ["-v", "error", "-i", file, "-map", "0:v:0", "-vf", `scale=${W}:${H}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
@@ -217,10 +246,9 @@ if (video) {
       bk = k;
     }
     const ms = (c.frame / FPS - tOf(c.beat)) * 1000;
-    console.log(`  beat ${String(c.beat).padStart(3)}  frame ${String(c.frame).padStart(4)} (${sgn(ms, 0)} ms from the beat)  seen ${Number.isFinite(bk) ? sgn(bk - c.frame, 0) + " 帧" : "—"}  Δ${fmt(bv)}  ${c.what}`);
+    console.log(`  beat ${fmt(c.beat, 2).padStart(6)}  frame ${String(c.frame).padStart(4)} (${sgn(ms, 0)} ms)  seen ${Number.isFinite(bk) ? sgn(bk - c.frame, 0) + " 帧" : "—"}  Δ${fmt(bv)}  ${c.what}`);
     if (!(Math.abs(bk - c.frame) <= 1)) fail(`"${c.what}" not seen on its frame`);
   }
 }
-void P;
 console.log(problems ? `\n${problems} 个问题。` : "\n全部通过。");
 process.exitCode = problems ? 1 : 0;
