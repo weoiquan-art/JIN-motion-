@@ -1,30 +1,36 @@
 import React from "react";
 import { AbsoluteFill, Html5Audio, staticFile, useCurrentFrame } from "remotion";
 import "./fonts";
-import { clamp, inv, pop, whip } from "../postcode/anim.ts";
+import { easeInOut, inv, pop } from "../postcode/anim.ts";
 import { at, beatNow, isBar } from "./beat.ts";
 import { TEXT } from "./content.ts";
 import { Grain, Land, Serif, Vignette } from "./parts";
-import { ArchiveHud, ArchiveWindow, buildDark } from "./scenes/Archive";
+import { Announce } from "./scenes/Announce";
+import { ArchiveHud, ArchiveWindow, buildDark, lecternPush } from "./scenes/Archive";
 import { Celebration } from "./scenes/Celebration";
 import { Countdown, DayZero } from "./scenes/Countdown";
-import { Drawn, HEAD_ON_SCREEN } from "./scenes/Drawn";
+import { Drawn, HEAD } from "./scenes/Drawn";
 import { Hook } from "./scenes/Hook";
 import { C } from "./style.ts";
 import { B } from "./timeline.ts";
 
-// 七声 Merdeka，第二版（2026-12-05 晚）：问句钩子（他真声的 "Mer-de-KA!" 落在第二次 Drop 上）
-// → 558 天倒数 → 画出来的他踩着拍子走上台 → 对位剪辑进 1957 年的真实影像 → 七声原样，越来越满的
-// 蓄力 → 第 100 拍全部抽掉 → 第七声的回应上最后的大 Drop → 1957 年国旗的金色新月和 11 角星。
+// 七声 Merdeka，第三版（2026-12-05 夜）。JIN 看完第二版：前置太赶、字读不完；开场就放了他的原声，
+// 把高潮剧透了；画的手悬在半空，真片的名牌指偏了。这一版歌从头放、一刀不剪：
+// 问句钩子（只有字）→ 1956 年宣布独立日期、558 天 → 第一次 Drop 上的长路倒数 → 第 0 天，空讲台
+// 等着 → 画出来的他走上台，双手搭上讲台斜板的下端 → 鼓点骤停的那一小节对位剪辑进真实影像（名牌
+// 圈住他的头）→ 第二次 Drop 上真实的体育场 → 他的宣读、七声原样 → 蓄力 → 第七声的回应上最后的
+// 大 Drop → 1957 年国旗的新月和 11 角星。他的原声在切进真片之后才第一次出现。
 // 字幕英文为主，华文、马来文为辅。时间都在 timeline.ts；画面里的字在 content.ts。
 
-// short white flashes: the answer, the road, the first step, the arrival, the match cut, the drop
+// short white flashes: the answer, the road, day 0, the first step, the arrival, the cut, drop 2, the drop
 const FLASHES: [number, number][] = [
-  [B.answer, 0.7],
-  [B.road, 0.18],
-  [B.walk, 0.45],
-  [B.arrive, 0.22],
-  [B.match, 0.55],
+  [B.answer, 0.45],
+  [B.road, 0.3],
+  [B.day0, 0.7],
+  [B.walk, 0.3],
+  [B.arrive, 0.2],
+  [B.match, 0.45],
+  [B.stadium, 0.3],
   [B.drop, 0.9],
 ];
 
@@ -38,28 +44,35 @@ const Flash: React.FC = () => {
   return a > 0.01 ? <AbsoluteFill style={{ background: "#fff6e3", opacity: a }} /> : null;
 };
 
-// A warm glow from the edges on every beat where the music plays in full (downbeats brighter).
+// A warm glow from the edges on every beat where the music drives the picture (downbeats brighter):
+// the road, the montage on the second drop, the ending.
+const GLOW: [number, number, number][] = [
+  [B.road, B.day0, 0.22],
+  [B.stadium, B.stands + 5, 0.2],
+  [B.drop, B.end - 2, 0.3],
+];
 const BeatGlow: React.FC = () => {
   const s = useCurrentFrame();
   const b = Math.floor(beatNow(s));
-  const full = (b >= B.answer && b < B.frame) || (b >= B.drop && b < B.end - 2);
-  if (!full) return null;
+  const span = GLOW.find(([a, z]) => b >= a && b < z);
+  if (!span) return null;
   const g = (isBar(b) ? 1 : 0.6) * Math.exp(-Math.max(0, s - at(b)) / 5);
   return g > 0.01 ? (
-    <AbsoluteFill style={{ mixBlendMode: "screen", opacity: 0.3 * g, background: "radial-gradient(ellipse 80% 62% at 50% 46%, rgba(255,200,110,0) 50%, rgba(255,190,90,0.9) 100%)" }} />
+    <AbsoluteFill style={{ mixBlendMode: "screen", opacity: span[2] * g, background: "radial-gradient(ellipse 80% 62% at 50% 46%, rgba(255,200,110,0) 50%, rgba(255,190,90,0.9) 100%)" }} />
   ) : null;
 };
 
-// Words over the walk (screen space, not moved by the drawing's camera).
-const WalkText: React.FC = () => {
+// Day 0 (beats 110–128): the date and the place at the top, the crowd at the bottom (screen space).
+const StadiumText: React.FC = () => {
   const s = useCurrentFrame();
-  if (s < at(B.walk) || s >= at(B.arrive) + 6) return null;
+  const crowdTo = at(B.walk + 4);
+  if (s < at(B.date) - 0.75 || s > crowdTo + 6) return null;
   // a dark plate behind the date, so the light tower behind it does not cut through the words
-  const plate = pop(s - at(B.date), 6) * (1 - inv(at(B.arrive) - 1, at(B.arrive) + 5, s));
+  const plate = pop(s - at(B.date), 6) * (1 - inv(at(B.walk) - 2, at(B.walk) + 4, s));
   return (
     <>
       <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 560, opacity: plate, background: "radial-gradient(ellipse 62% 56% at 50% 50%, rgba(5,8,17,0.75), rgba(5,8,17,0) 100%)" }} />
-      <Land s={s} from={at(B.date)} to={at(B.arrive) - 1} x={540} y={200}>
+      <Land s={s} from={at(B.date)} to={at(B.walk) - 7} x={540} y={200}>
         <Serif size={76} gold weight={900}>
           {TEXT.theDate.en}
         </Serif>
@@ -73,7 +86,7 @@ const WalkText: React.FC = () => {
           {TEXT.theDate.ms}
         </Serif>
       </Land>
-      <Land s={s} from={at(B.crowd)} to={at(B.arrive) - 1} x={540} y={1470}>
+      <Land s={s} from={at(B.crowd)} to={crowdTo} x={540} y={1470}>
         <Serif size={60} weight={800}>
           {TEXT.crowd.en}
         </Serif>
@@ -91,25 +104,55 @@ const WalkText: React.FC = () => {
   );
 };
 
-// His name: a thin line from the top of his songkok to a label above the frame. It comes on
-// over the drawing and stays over the real side shot (same place), gone by the cut to the front.
+// His name (beats 142–156). JIN: in the second version the line seemed to point at the aide in
+// white (it ran down the light pole past the aide's cap to the top of his songkok). Now a ring
+// goes round his head (the drawn one, then the real one in the same place: the side shot's push
+// is centred on his head), and the line leaves the ring on his side, up to the label on the right.
+const LABEL_Y = 452; // the underline under the label
+const LABEL_X = 780; // the underline's left end (the line arrives here)
 const NameTag: React.FC = () => {
   const s = useCurrentFrame();
-  // gone by the cut to the front shot (its line points at his head in the side shot only)
-  if (s < at(B.name) - 0.75 || s >= at(B.front)) return null;
-  const k = pop(s - at(B.name), 6) * (1 - clamp((s - (at(B.front) - 6)) / 6));
-  const [hx, hy] = HEAD_ON_SCREEN;
-  const grow = whip(s - at(B.name), 0, 10);
-  const top = 455;
+  if (s < at(B.name) - 0.75 || s >= at(B.stadium)) return null;
+  const t = s - at(B.name);
+  const ring = easeInOut(inv(-0.75, 9, t));
+  const lead = easeInOut(inv(5, 13, t));
+  const under = easeInOut(inv(10, 18, t));
+  const label = pop(t - 10, 7);
+  const zoom = lecternPush(s);
+  const rx = HEAD.rx * zoom;
+  const ry = HEAD.ry * zoom;
+  // where the line leaves the ring (upper right, away from the aide and the light pole)
+  const a = -0.8;
+  const x0 = HEAD.x + rx * Math.cos(a);
+  const y0 = HEAD.y + ry * Math.sin(a);
   return (
     <>
-      <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, opacity: k }}>
-        <line x1={hx} y1={hy - 14} x2={hx} y2={hy - 14 - (hy - 14 - top) * grow} stroke={C.gold} strokeWidth={2.5} />
-        <line x1={hx} y1={top} x2={hx - 26 * grow} y2={top - 26 * grow} stroke={C.gold} strokeWidth={2.5} />
-        <circle cx={hx} cy={hy - 14} r={6} fill={C.gold} />
+      <div style={{ position: "absolute", left: 460, right: 0, top: 230, height: 280, opacity: label, background: "radial-gradient(ellipse 60% 60% at 62% 55%, rgba(5,8,17,0.8), rgba(5,8,17,0) 100%)" }} />
+      <svg
+        width={1080}
+        height={1920}
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          filter: "drop-shadow(0 0 6px rgba(0,0,0,0.85))",
+        }}
+      >
+        <ellipse cx={HEAD.x} cy={HEAD.y} rx={rx} ry={ry} fill="none" stroke={C.gold} strokeWidth={3.5} pathLength={1} strokeDasharray={`${ring} 1`} transform={`rotate(-50 ${HEAD.x} ${HEAD.y})`} opacity={ring > 0 ? 1 : 0} />
+        {lead > 0 ? <line x1={x0} y1={y0} x2={x0 + (LABEL_X - x0) * lead} y2={y0 + (LABEL_Y - y0) * lead} stroke={C.gold} strokeWidth={3} strokeLinecap="round" /> : null}
+        {under > 0 ? <line x1={LABEL_X} y1={LABEL_Y} x2={LABEL_X + (1040 - LABEL_X) * under} y2={LABEL_Y} stroke={C.gold} strokeWidth={3} strokeLinecap="round" /> : null}
       </svg>
-      <div style={{ position: "absolute", right: 1080 - hx + 34, top: top - 150, opacity: k, textAlign: "right" }}>
-        <Serif size={50} gold weight={900}>
+      <div
+        style={{
+          position: "absolute",
+          right: 40,
+          top: LABEL_Y - 160,
+          opacity: label,
+          transform: `translateY(${(1 - label) * 14}px)`,
+          textAlign: "right",
+        }}
+      >
+        <Serif size={52} gold weight={900}>
           {TEXT.name.en}
         </Serif>
         <Serif size={30} weight={800} style={{ marginTop: 8 }}>
@@ -127,15 +170,20 @@ export const Merdeka: React.FC = () => {
   const s = useCurrentFrame();
   const inArchive = s >= at(B.match) && s < at(B.drop);
   return (
-    <AbsoluteFill style={{ background: `radial-gradient(ellipse 90% 70% at 50% 42%, ${C.bgCenter}, ${C.bgEdge})` }}>
-      {s < at(B.road) ? <Hook /> : null}
-      {s >= at(B.road) - 4 && s < at(B.walk) ? <Countdown /> : null}
-      {s >= at(B.walk) && s < at(B.match) ? <Drawn /> : null}
+    <AbsoluteFill
+      style={{
+        background: `radial-gradient(ellipse 90% 70% at 50% 42%, ${C.bgCenter}, ${C.bgEdge})`,
+      }}
+    >
+      {s < at(B.promise) ? <Hook /> : null}
+      {s >= at(B.promise) - 1 && s < at(B.road) ? <Announce /> : null}
+      {s >= at(B.road) - 4 && s < at(B.day0) ? <Countdown /> : null}
+      {s >= at(B.day0) && s < at(B.match) ? <Drawn /> : null}
       {inArchive ? <ArchiveWindow /> : null}
       {s >= at(B.drop) ? <Celebration /> : null}
       <BeatGlow />
       <Vignette strength={inArchive ? 0.6 + 0.3 * buildDark(s) : 0.85} />
-      <WalkText />
+      <StadiumText />
       <DayZero />
       <NameTag />
       {inArchive ? <ArchiveHud /> : null}

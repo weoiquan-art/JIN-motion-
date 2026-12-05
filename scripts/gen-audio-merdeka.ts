@@ -1,17 +1,18 @@
 // Mixes the Merdeka soundtrack into public/audio/merdeka.wav (not committed: a commercial
-// song and archive sound). Second version (2026-12-05 evening):
-//   · the song (public/merdeka/song.mp3, JIN's "remotion歌") uncut from song beat 152, +17 dB
+// song and archive sound). Third version (2026-12-05 night):
+//   · the song (public/merdeka/song.mp3, JIN's "remotion歌") uncut from its first beat, +17 dB
 //     (the file is a quiet rip, −33 LUFS); low-passed and turned up and down as
 //     src/merdeka/timeline.ts MUSIC.filter says (two biquads, 24 dB/octave; dry when open):
-//     muffled under his reading, opening up shout by shout, silent from beat 100, whole on
-//     the drop; ducked under each of his shouts (DUCK);
-//   · the archive's own sound (public/merdeka/archive.mp4): the fifth shout in the hook, his
-//     reading (piece A at the match cut), then everything from 56.95 s unbroken — his last
-//     line, the cheer, the seven "Merdeka!" exactly as recorded — until the seventh answer,
-//     which lands on the drop and fades under it;
+//     muffled under the question, opening on the answer, whole from the first drop; muffled
+//     under his reading, opening up shout by shout, silent from beat 252, whole on the drop;
+//     ducked under each of his shouts (DUCK);
+//   · the archive's own sound (public/merdeka/archive.mp4) in one piece, first heard after the
+//     cut into the real film (JIN: his voice must not be heard before it): from the near silence
+//     before his first word, through his reading, the cheer and the seven "Merdeka!" exactly as
+//     recorded, to the seventh answer, which lands on the drop and fades under it;
 //   · the build, made here: a snare roll on the song's grid (eighths, sixteenths, thirty-
-//     seconds over beats 88–100) and a rising band of noise, both ducked under his shouts;
-//     soft footsteps on the walk's beats;
+//     seconds over beats 240–252) and a rising band of noise, both ducked under his shouts;
+//     soft footsteps on the walk's beats and a soft touch when his hands come to the lectern;
 //   · effects from JIN's bank (public/postcode/bank/sfx), each placed so its attack
 //     (scripts/postcode/onset.ts) is on the exact beat;
 // then −14 LUFS with ffmpeg's loudnorm (linear; a limiter first if the peaks need it).
@@ -22,7 +23,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { SAMPLE_RATE as SR, sampleAt, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
-import { ARCHIVE_AUDIO, B, BUILD, DUCK, DURATION, MUSIC, ROAR_FADE, ROLLS, SHOUT_T, STEPS } from "../src/merdeka/timeline.ts";
+import { ARCHIVE_AUDIO, B, BUILD, DUCK, DURATION, MUSIC, ROAR_FADE, SHOUT_T, STEPS } from "../src/merdeka/timeline.ts";
 import { mainAttack } from "./postcode/onset.ts";
 
 const FPS = 30;
@@ -167,7 +168,7 @@ for (const p of ARCHIVE_AUDIO) {
     let w = 1;
     if (i < fi) w = Math.sin((Math.PI / 2) * (i / fi));
     if (i >= len - fo) w = Math.min(w, Math.cos((Math.PI / 2) * ((i - (len - fo)) / fo)));
-    if (p.id === "readB") {
+    if (p.id === "archive") {
       const t = d / SR;
       if (t > ROAR_FADE.from) w *= Math.max(0, 1 - (t - ROAR_FADE.from) / (ROAR_FADE.to - ROAR_FADE.from)) ** 1.5;
     }
@@ -231,7 +232,7 @@ for (const seg of BUILD.roll) {
     addMono(build, i, y * g * 2.2, 0);
   }
 }
-// footsteps on the walk: a low thump and a small click
+// footsteps on the walk (beats 124–140): a low thump and a small click
 for (const n of STEPS) {
   const t = tOf(n);
   const i0 = sampleAt(t);
@@ -246,6 +247,22 @@ for (const n of STEPS) {
     x2 = x1; x1 = nz; y2 = y1; y1 = c;
     const click = c * Math.exp(-tt / 0.006);
     addMono(build, i0 + j, (db(-17) * thump + db(-30) * click) * soft, 0);
+  }
+}
+
+// his hands come to rest on the lectern (beat 141): a soft, low touch
+{
+  const i0 = sampleAt(tOf(B.touch));
+  const lp = biq("lp", 1400);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let j = 0; j < Math.round(0.25 * SR); j++) {
+    const tt = j / SR;
+    const thump = Math.sin(2 * Math.PI * (74 - 20 * tt / 0.25) * tt) * Math.exp(-tt / 0.07) * Math.min(1, tt / 0.004);
+    const nz = rnd();
+    const c = lp[0] * nz + lp[1] * x1 + lp[2] * x2 - lp[3] * y1 - lp[4] * y2;
+    x2 = x1; x1 = nz; y2 = y1; y1 = c;
+    const pat = c * Math.exp(-tt / 0.02) * Math.min(1, tt / 0.002);
+    addMono(build, i0 + j, db(-19) * thump + db(-24) * pat, 0);
   }
 }
 
@@ -302,13 +319,23 @@ const place = (name: string, t: number, dur: number, gain: number) => {
     fx[1][d] += s[1][a + i] * gain * env;
   }
 };
+// the hook's answer
 hit("cutaway_sub_hit_02", tOf(B.answer), 0.32);
-hit("map_line_whoosh_01", tOf(B.road), 0.2, 0.5);
+// the promise: the line out of Melaka, the date it reaches, the 558 days, the dive into the road
+hit("map_line_whoosh_02", tOf(B.promise), 0.16);
+hit("tech_glass_pop_02", tOf(B.target), 0.2);
+hit("tech_glass_pop_03", tOf(B.span), 0.18);
+hit("map_line_whoosh_01", tOf(B.dive), 0.18, 0.5);
+// the road: the counter's ticks over its two rolls, a pop on each milestone, a pop on each of the last nine days
 for (const b of [B.road, B.m2, B.m3]) hit("tech_glass_pop_01", tOf(b), 0.22);
-for (const r of ROLLS) place("data_counter_tick_01", tOf(r.from), tOf(r.to) - tOf(r.from), 0.34);
-hit("cutaway_sub_hit_03", tOf(B.walk), 0.26);
+for (const [from, to] of [[B.roll1, B.m2], [B.roll2, B.m3]]) place("data_counter_tick_01", tOf(from), tOf(to) - tOf(from), 0.34);
+for (let b = B.last10; b < B.day0; b++) hit(["tech_glass_pop_01", "tech_glass_pop_02", "tech_glass_pop_03"][b % 3], tOf(b), 0.12 + 0.015 * (b - B.last10));
+// day 0, the arrival at the lectern, the cut into the real film, its stadium on the second drop
+hit("cutaway_sub_hit_03", tOf(B.day0), 0.3);
 hit("map_line_whoosh_02", tOf(B.arrive), 0.16);
 hit("cutaway_sub_hit_03", tOf(B.match), 0.3);
+hit("cutaway_sub_hit_02", tOf(B.stadium), 0.22);
+// the final drop and the title
 hit("cutaway_sub_hit_01", tOf(B.drop), 0.5);
 hit("map_line_whoosh_01", tOf(B.title), 0.2, 0.5);
 

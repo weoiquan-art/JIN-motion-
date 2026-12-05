@@ -1,13 +1,15 @@
-// Every word on screen in Merdeka. Second version (2026-12-05): JIN wants subtitles in English,
-// Chinese and Malay, with English the main one ("视频的内容是要英文，华语，马来语的字幕 但主流是英文"),
-// so every line is { en, zh, ms }: English large, then Chinese, then Malay.
+// Every word on screen in Merdeka. JIN wants subtitles in English, Chinese and Malay, with
+// English the main one ("视频的内容是要英文，华语，马来语的字幕 但主流是英文"), so every line is
+// { en, zh, ms }: English large, then Chinese, then Malay.
+// Third version: the same facts as the second, spread over the song's first 73 seconds so each
+// card can be read (JIN: "字还没看清读懂就切走了").
 // No imports: the font script reads it. Sources for each fact are in
 // docs/cases/2026-12-05-merdeka-moment/case.md. After editing: npm run fonts:merdeka
 
 export type Line = { en: string; zh: string; ms: string };
 
 export const TEXT = {
-  // the hook (the 43.03 reference: a question, then the answer at once)
+  // the hook (the 43.03 reference: a question, then the answer) — words only, no voice
   hook: {
     en: ["Which word did Malaya", "wait ", "558 days", " to hear?"],
     zh: "马来亚等了 558 天，只为听到哪个词？",
@@ -16,10 +18,21 @@ export const TEXT = {
   word: "MERDEKA",
   syllables: ["MER", "DE", "KA!"],
   meaning: { en: "= independence", zh: "独立" },
-  // the countdown, 20 Feb 1956 → 31 Aug 1957
-  days: { en: "DAYS TO GO", zh: "天", ms: "HARI LAGI" } as Line,
+  // the promise: 20 Feb 1956 → 31 Aug 1957 on a line
+  promise: {
+    date: "20 February 1956",
+    place: "MELAKA",
+    en: ["Tunku Abdul Rahman announces", "the date of independence"],
+    zh: "东姑阿都拉曼在马六甲宣布独立日期",
+    ms: "Tunku Abdul Rahman mengumumkan tarikh kemerdekaan di Melaka",
+  },
+  target: { date: "31 August 1957", en: "Independence Day", zh: "独立日", ms: "Hari Kemerdekaan" },
+  span: { en: "558 days to go", zh: "还有 558 天", ms: "558 hari lagi" } as Line,
+  years: ["1956", "1957"],
+  ends: ["20.02.1956", "31.08.1957"],
+  // the countdown on the road
+  days: { en: "DAYS TO GO", one: "DAY TO GO", zh: "天", ms: "HARI LAGI" },
   milestones: [
-    { date: "20.02.1956", en: "In Melaka, Tunku announces the date", zh: "东姑在马六甲宣布独立日期", ms: "Tunku mengumumkan tarikh merdeka di Melaka" },
     { date: "25.09.1956", en: "Work begins on Stadium Merdeka", zh: "默迪卡体育场动工", ms: "Pembinaan Stadium Merdeka bermula" },
     { date: "21.08.1957", en: "The stadium is finished", zh: "体育场完工", ms: "Stadium Merdeka siap dibina" },
   ],

@@ -1,13 +1,15 @@
-// Self-check for the Merdeka film (second version):
+// Self-check for the Merdeka film (third version):
 //   npm run check:merdeka                     → out/merdeka.mp4
 //   npm run check:merdeka -- public/audio/merdeka.wav   (sound only)
 //  [1] loudness and true peak (−14 LUFS, ≤ −1.5 dBTP)
-//  [2] the song's beat in the film (the song is uncut: before the archive and after the drop)
-//  [3] the two drops: beat 4 (the answer) and beat 104 (the last one)
-//  [4] the archive where the timeline puts it: "KA" of the hook on beat 4, and the seven
-//      "Merdeka!" exactly where 1957 put them (one unbroken piece; how far each is from a beat)
+//  [2] the song's beat in the film (the song is uncut; checked where it plays in full)
+//  [3] the three drops: beat 44 (the road), 156 (the real stadium), 256 (the last one)
+//  [4] the archive where the timeline puts it: nothing of it before the cut into the real film
+//      (JIN: his voice must not be heard early), his first word, the restored second phrase, his
+//      last line, the cheer and the seven "Merdeka!" exactly where 1957 put them (one unbroken
+//      piece; how far each shout is from a beat)
 //  [5] his voice over the music and the build (voice band 800 Hz–3 kHz)
-//  [6] the build: the music and the build louder bar by bar, then silent from beat 100
+//  [6] the build: the music and the build louder bar by bar, then silent from beat 252
 //  [7] picture: each planned cut, each shout's punch and the drop show on their frames
 // Stems from `npm run audio:merdeka` (public/merdeka/stems/, not committed).
 
@@ -15,7 +17,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { FPS, P, SAMPLE_RATE as SR, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
-import { B, CUES, DUCK, DURATION, filmOf, SHOUT_BEAT, SHOUT_T, TEASER_AT } from "../src/merdeka/timeline.ts";
+import { B, CUES, DUCK, DURATION, filmOf, SHOUT_BEAT, SHOUT_T } from "../src/merdeka/timeline.ts";
 import { onsetRatio } from "./postcode/onset.ts";
 
 const file = process.argv[2] ?? "out/merdeka.mp4";
@@ -130,7 +132,7 @@ console.log("\n[1] 响度 / Loudness");
 
 const musicRatio = onsetRatio(music, SR);
 console.log("\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (60/124 s; the song is uncut)");
-for (const [name, b0, b1] of [["hook to the walk", 4, 30], ["after the drop", 104, 120]] as const) {
+for (const [name, b0, b1] of [["the road to the walk", B.road, B.match - 2], ["the second drop", B.stadium, B.stands + 4], ["after the last drop", B.drop, B.end - 4]] as const) {
   const offs: number[] = [];
   for (let b = b0; b < b1; b += 0.5) {
     const a = attackNear(musicRatio, tOf(b) * 1000, 30);
@@ -143,8 +145,8 @@ for (const [name, b0, b1] of [["hook to the walk", 4, 30], ["after the drop", 10
   if (!(Math.abs(med) <= 8)) fail(`song off the film's beat ${name}`);
 }
 
-console.log("\n[3] Drop / The two drops");
-for (const b of [B.answer, B.drop]) {
+console.log("\n[3] Drop / The three drops");
+for (const b of [B.road, B.stadium, B.drop]) {
   const a = attackNear(musicRatio, tOf(b) * 1000, 40);
   console.log(`  beat ${b} at ${fmt(tOf(b), 3)} s: the song's hit ${sgn(a.ms - tOf(b) * 1000)} ms (${fmt(a.db)} dB)`);
   if (Math.abs(a.ms - tOf(b) * 1000) > 10) fail(`drop on beat ${b} off by ${fmt(a.ms - tOf(b) * 1000)} ms`);
@@ -155,13 +157,18 @@ console.log("\n[4] 档案的位置 / The archive where the timeline puts it");
   // the original recording, matched against the film's archive stem (normalised cross-
   // correlation): onset detection is no use here, the crowd's own "Merdeka!" has pitch too
   const src = decode(`public/${ARCHIVE.file}`);
-  const ka = findIn(src, ARCHIVE.teaser.ka, archive, TEASER_AT + (ARCHIVE.teaser.ka - ARCHIVE.teaser.from), 0.25);
-  console.log(`  hook: "KA" of the fifth shout ${sgn(ka.ms, 2)} ms from beat ${B.answer} (match ${fmt(ka.r, 3)})`);
-  if (!(Math.abs(ka.ms) <= 1) || ka.r < 0.9) fail(`"KA" ${fmt(ka.ms, 2)} ms off beat ${B.answer}`);
-  const rd = findIn(src, ARCHIVE.readA.voice, archive, tOf(B.match) + (ARCHIVE.readA.voice - ARCHIVE.readA.from), 0.4);
-  console.log(`  his reading starts ${fmt((ARCHIVE.readA.voice - ARCHIVE.readA.from) * 1000, 0)} ms after the match cut: ${sgn(rd.ms, 2)} ms (match ${fmt(rd.r, 3)})`);
-  if (!(Math.abs(rd.ms) <= 1) || rd.r < 0.9) fail("the reading is not where the match cut needs it");
-  const marks: [string, number][] = [["his last line", ARCHIVE.lastLine.from], ["the first cheer", ARCHIVE.cheer], ...ARCHIVE.shouts.map((t, k) => [`shout ${k + 1}`, t] as [string, number]), ["the seventh answer", ARCHIVE.seventhAnswer]];
+  // nothing of the archive before the cut into the real film, nor before its sound comes in
+  const before = rmsDb(archive, 0, tOf(B.match));
+  const gap = rmsDb(archive, tOf(B.match), filmOf(ARCHIVE.soundFrom) - 0.01);
+  console.log(`  archive stem before the cut (beats 0–${B.match}): ${fmt(before)} dB; from the cut to its sound (${fmt(filmOf(ARCHIVE.soundFrom), 2)} s, beat ${fmt(filmOf(ARCHIVE.soundFrom) / P, 2)}): ${fmt(gap)} dB`);
+  if (before > -90 || gap > -90) fail("archive sound before it should be heard");
+  const marks: [string, number][] = [
+    ["his first word", ARCHIVE.voice],
+    ...ARCHIVE.phrases.slice(1).map((p, k) => [`phrase ${k + 2}`, p[0]] as [string, number]),
+    ["the first cheer", ARCHIVE.cheer],
+    ...ARCHIVE.shouts.map((t, k) => [`shout ${k + 1}`, t] as [string, number]),
+    ["the seventh answer", ARCHIVE.seventhAnswer],
+  ];
   for (const [name, t] of marks) {
     const m = findIn(src, t, archive, filmOf(t));
     const fb = filmOf(t) / P;
@@ -190,10 +197,8 @@ console.log("\n[5] 人声清楚 / His voice band over the music and the build (8
   };
   const vb = band(archive);
   const mb = band(bed);
-  const a0 = tOf(B.match) + (ARCHIVE.readA.voice - ARCHIVE.readA.from);
   const spans: [string, number, number][] = [
-    ["reading A", a0, a0 + (ARCHIVE.readA.voiceEnd - ARCHIVE.readA.voice)],
-    ["reading B", filmOf(ARCHIVE.readB.voice), filmOf(ARCHIVE.lastLine.to)],
+    ...ARCHIVE.phrases.map((p, k) => [`phrase ${k + 1}`, filmOf(p[0]), filmOf(p[1])] as [string, number, number]),
     ...SHOUT_T.map((t, k) => [`shout ${k + 1}`, t, t + 1.0] as [string, number, number]),
   ];
   let worst = Infinity;
@@ -238,7 +243,7 @@ if (video) {
     diff[f] = s / (W * H);
   }
   for (const c of CUES) {
-    if (c.kind === "text") continue;
+    if (c.kind === "text" || c.kind === "move") continue;
     let bk = NaN;
     let bv = 0;
     for (let k = c.frame - 2; k <= c.frame + 2; k++) if (k > 0 && k < count && diff[k] > bv && diff[k] >= 1.6 * diff[k - 1]) {

@@ -1,23 +1,28 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
-import { clamp, easeInOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
+import { clamp, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
 import { at, beatNow } from "../beat.ts";
 import { C, WIN, WIN_H } from "../style.ts";
 import { B } from "../timeline.ts";
 
-// The drawn stage before the match cut (beats 20–32), in the coordinates of the archive's
-// side shot at the lectern (its 1398×1080 picture, frame 37.7 s), so that at the cut the
-// drawing and the film line up: his profile facing left, songkok, the paper in both hands,
-// the slanted reading desk, two microphones on the left, an aide in a white uniform behind,
-// the stands and a light tower. Below the film's frame (y > 1080) the drawing goes on: his
-// sampin, legs and shoes, the stage floor at y 1650.
+// The drawn stage (beats 108–152), in the coordinates of the archive's side shot at the lectern
+// (its 1398×1080 picture, frame 37.7 s), so that at the cut the drawing and the film line up:
+// his profile facing left, songkok, both hands resting on the lower end of the slanted reading
+// board (where they are in the film: JIN circled them on the frame), two microphones on the
+// left, an aide in a white uniform behind, the stands and a light tower. Below the film's frame
+// (y > 1080) the drawing goes on: his sampin, legs and shoes, the stage floor at y 1650.
 //
-//   beats 20–24  his feet on the stage boards, tracked (one step a beat, the heel on the beat)
-//   beats 24–28  wide: he walks in from the right to the lectern (still camera)
-//   beat 28      the last step; a whip in to the real shot's frame, his hands on the paper
-//   beats 28–32  held; outside the film's frame goes dark; beat 32 is the match cut
+//   beats 108–124  day 0: the stadium waits — the camera comes down from a light tower to the
+//                  empty lectern (he is not there yet)
+//   beats 124–132  his feet on the stage boards, tracked (one step a beat, the heel on the beat)
+//   beats 132–140  wide: he walks in from the right to the lectern, the camera following
+//   beat 140       the last step; a whip in to the real shot's frame
+//   beat 141       his hands come to rest on the end of the reading board
+//   beats 141–152  held (he breathes); from beat 148 outside the film's frame goes dark;
+//                  beat 152 is the match cut
 // The walk is a pure function of the beat: two-bone legs (hip → knee → ankle) solved for feet
-// that stay planted while the body moves, so nothing slides.
+// that stay planted while the body moves, so nothing slides. The arms at the lectern are
+// two-bone too (shoulder → elbow → wrist), the elbows bending back, the hands planted.
 
 type Cam = { x: number; y: number; z: number };
 export const toFilm = (px: number, py: number): [number, number] => [px * WIN.k, WIN.y + py * WIN.k];
@@ -118,6 +123,76 @@ const Leg: React.FC<{ h: [number, number]; f: Foot; near: boolean; on: number }>
   );
 };
 
+// ------------------------------------------------------------------ the arms at the lectern
+// The reading board's top edge runs from (279, 495) down to its lower end at (714, 750), as in
+// the real frame. His hands rest on that end (JIN circled them there: about x 657–799,
+// y 694–800). Shapes on the board are drawn in its own frame: u from the end up the slope,
+// v away from the surface.
+const TIP: [number, number] = [714, 750];
+const BOARD_RAD = Math.PI + Math.atan((750 - 495) / (714 - 279));
+const BOARD_DEG = (BOARD_RAD * 180) / Math.PI;
+const onBoard = (u: number, v: number): [number, number] => [TIP[0] + u * Math.cos(BOARD_RAD) - v * Math.sin(BOARD_RAD), TIP[1] + u * Math.sin(BOARD_RAD) + v * Math.cos(BOARD_RAD)];
+const SHOULDER: [number, number] = [848, 548];
+const UPPER = 238; // shoulder → elbow
+const FORE = 165; // elbow → wrist (a little foreshortened: the forearms come towards the camera)
+// two-bone arm: the elbow bends back (towards +x, behind the hands)
+const elbowOf = (sh: [number, number], w: [number, number]): [number, number] => {
+  const dx = w[0] - sh[0];
+  const dy = w[1] - sh[1];
+  const d = Math.min(Math.hypot(dx, dy), UPPER + FORE - 0.01);
+  const ang = Math.atan2(dy, dx);
+  const al = Math.acos(clamp((UPPER * UPPER + d * d - FORE * FORE) / (2 * UPPER * d), -1, 1));
+  return [sh[0] + UPPER * Math.cos(ang - al), sh[1] + UPPER * Math.sin(ang - al)];
+};
+// a limb segment as a tapered band from a (width wa) to b (width wb)
+const band = (a: [number, number], b: [number, number], wa: number, wb: number) => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const nx = -(b[1] - a[1]) / l;
+  const ny = (b[0] - a[0]) / l;
+  return `M ${a[0] + (nx * wa) / 2} ${a[1] + (ny * wa) / 2} L ${b[0] + (nx * wb) / 2} ${b[1] + (ny * wb) / 2} L ${b[0] - (nx * wb) / 2} ${b[1] - (ny * wb) / 2} L ${a[0] - (nx * wa) / 2} ${a[1] - (ny * wa) / 2} Z`;
+};
+// the edge of a band on the side whose outward normal points towards (dx, dy)
+const edgeToward = (a: [number, number], b: [number, number], wa: number, wb: number, dx: number, dy: number) => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  let nx = -(b[1] - a[1]) / l;
+  let ny = (b[0] - a[0]) / l;
+  if (nx * dx + ny * dy < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  return `M ${a[0] + (nx * wa) / 2} ${a[1] + (ny * wa) / 2} L ${b[0] + (nx * wb) / 2} ${b[1] + (ny * wb) / 2}`;
+};
+// the point d along the way from a towards b
+const toward = (a: [number, number], b: [number, number], d: number): [number, number] => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l];
+};
+// a hand on the board's lower end (board frame: x up the slope, y away from the surface):
+// the palm flat on the surface, the fingers up the slope, the thumb hooked under the end
+const HAND =
+  "M -24 27 C -12 30 6 31 18 30 C 26 30 32 28 40 25 C 50 22 60 18 70 13 C 78 9 84 5 86 2 C 87 0 85 -1 82 -1 L 2 -1 C -2 -4 -6 -10 -8 -16 C -10 -21 -16 -22 -18 -17 C -19 -11 -21 -4 -24 3 Z";
+const HAND_LIT = "M -24 27 C -12 30 6 31 18 30 C 26 30 32 28 40 25 C 50 22 60 18 70 13 L 66 10 C 56 15 46 19 36 21 C 26 23 10 24 -24 21 Z";
+const HAND_TOP = "M -24 27 C -12 30 6 31 18 30 C 26 30 32 28 40 25 C 50 22 60 18 70 13 C 78 9 84 5 86 2";
+const WRIST: [number, number] = [-24, 15];
+
+const Hand: React.FC<{ u: number; v: number; near: boolean }> = ({ u, v, near }) => (
+  <g transform={`translate(${TIP[0]} ${TIP[1]}) rotate(${BOARD_DEG}) translate(${u} ${v})`}>
+    <path d={HAND} fill={near ? "#5b3b2d" : "#2a1b15"} />
+    {near ? (
+      <>
+        <path d={HAND_LIT} fill="#80574a" />
+        {/* the knuckles, the line between the fingers, the crease at the thumb */}
+        <path d="M 30 22 C 32 25 36 25 38 22 M 46 19 C 48 22 52 22 54 19" stroke="#3b2721" strokeWidth={1.4} fill="none" />
+        <path d="M 40 12 C 54 10 68 6 80 2" stroke="#3b2721" strokeWidth={1.4} fill="none" />
+        <path d="M -2 -3 C -6 -6 -8 -10 -9 -14" stroke="#3b2721" strokeWidth={1.3} fill="none" />
+        <path d={HAND_TOP} {...RIM} />
+      </>
+    ) : (
+      <path d={HAND_TOP} {...RIM} opacity={0.35} />
+    )}
+  </g>
+);
+
 // ------------------------------------------------------------------ the stage
 // crowd in the stands: rows of heads (deterministic)
 const CROWD = (() => {
@@ -137,29 +212,63 @@ const BOKEH = Array.from({ length: 26 }, (_, i) => ({ x: 200 + hash(i * 3.7) * 3
 
 // camera keys (film space at ×1, the real shot's frame is { 540, 960, 1 })
 const FEET_Z = 2.5;
-// he is in the frame on the cut to the wide (beat 24), walking towards the lectern on the left
-const WIDE = { ...pt(1000, 930), z: 0.74 };
+const logLerp = (a: number, b: number, u: number) => Math.exp(lerp(Math.log(a), Math.log(b), u));
+const camLerp = (a: Cam, b: Cam, u: number): Cam => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: logLerp(a.z, b.z, u) });
+// day 0: from the lamp head of the light tower down to the empty lectern, then a slow push
+const LAMP: Cam = { ...pt(829, -600), z: 1.5 };
+const STAGE: Cam = { ...pt(860, 900), z: 0.6 };
+const STAGE2: Cam = { ...pt(830, 940), z: 0.68 };
+const CRANE = [B.day0 + 0.5, B.day0 + 10] as const;
+// the wide: he walks in from the right, the camera drifting left with him
+const WIDE_A: Cam = { ...pt(2150, 960), z: 0.74 };
+const WIDE_B: Cam = { ...pt(1000, 960), z: 0.84 };
+// his head in the real side shot (and in the last drawn frames): the name tag rings it
+const HEAD_SRC: [number, number] = [818, 378];
+const [HX, HY] = toFilm(...HEAD_SRC);
+export const HEAD = { x: HX, y: HY, rx: 84, ry: 104 };
+// a camera at zoom z that keeps his head where the real shot has it
+const onHead = (z: number): Cam => ({ x: HX - (HX - 540) / z, y: HY - (HY - 960) / z, z });
 const camAt = (s: number): Cam => {
   const b = beatNow(s);
+  if (s < at(B.walk)) {
+    if (b < CRANE[1]) return camLerp(LAMP, STAGE, easeInOut(inv(CRANE[0], CRANE[1], b)));
+    return camLerp(STAGE, STAGE2, easeInOut(inv(CRANE[1], B.walk, b)));
+  }
   if (s < at(B.wide)) {
     const [x, y] = toFilm(hipX(b) - 60, FLOOR - 150);
     // a small jolt down on every heel strike
     const jolt = 5 * Math.exp(-(b - Math.floor(b)) * 9);
     return { x, y: y + jolt, z: FEET_Z };
   }
-  if (s < at(B.arrive) - 0.75) return { ...WIDE, z: WIDE.z * (1 + 0.025 * inv(at(B.wide), at(B.arrive), s)) };
+  if (s < at(B.arrive) - 0.75) return camLerp(WIDE_A, WIDE_B, inv(B.wide, B.arrive, b));
   const p = whip(s - at(B.arrive), 0.12, 10);
-  // lands a little close (×1.045) and settles exactly on the real frame at the match cut
+  // lands a little close (×1.045, his head already in place) and settles on the real frame by the cut
   const settle = 1 + 0.045 * (1 - easeInOut(inv(at(B.arrive) + 6, at(B.match) - 1, s)));
-  const lz = lerp(Math.log(WIDE.z * 1.025), Math.log(settle), p);
-  return { x: lerp(WIDE.x, 540, p), y: lerp(WIDE.y, 960, p), z: Math.exp(lz) };
+  return camLerp(WIDE_B, onHead(settle), p);
 };
+
+// a cone of light from the top of the light tower, with dust in it
+const Cone: React.FC<{ x: number; s: number; z: number; a: number; seed: number }> = ({ x, s, z, a, seed }) =>
+  a > 0.01 ? (
+    <g opacity={a}>
+      <path d={`M ${x - 70} -760 L ${x + 70} -760 L ${x + 330} ${FLOOR + 60} L ${x - 370} ${FLOOR + 60} Z`} fill="url(#mk-cone)" filter="url(#mk-soft)" opacity={lerp(1, 0.3, inv(1.1, 2.2, z))} style={{ mixBlendMode: "screen" }} />
+      <ellipse cx={x - 30} cy={FLOOR + 10} rx={300} ry={26} fill="#ffe2a0" opacity={0.18} filter="url(#mk-soft)" />
+      {Array.from({ length: 70 }).map((_, i) => {
+        const r = hash(i * 4.1 + 2 + seed);
+        const px = x - 300 + hash(i * 9.7 + seed) * 600 + Math.sin(s * 0.025 + i) * 10;
+        const py = FLOOR - ((hash(i * 2.3 + 7 + seed) * 2300 + s * (0.8 + r * 1.4)) % 2300);
+        const tw = 0.3 + 0.7 * Math.abs(Math.sin(s * 0.06 + i * 1.3));
+        return <circle key={i} cx={px} cy={py} r={(1.4 + r * 2.4) / Math.max(1, z * 0.35)} fill={r > 0.7 ? C.goldHi : C.cream} opacity={0.5 * tw} />;
+      })}
+    </g>
+  ) : null;
 
 export const Drawn: React.FC = () => {
   const s = useCurrentFrame();
   const b = beatNow(s);
   const cam = camAt(s);
   const desk = s >= at(B.arrive) - 0.75; // the pose at the lectern (switched inside the whip)
+  const here = s >= at(B.walk) - 0.75; // day 0 (beats 108–124): the lectern waits, he is not on the stage yet
   const [hx, hy] = hipAt(b);
   const dx = hx - X_FINAL;
   const dy = hy - HIP_Y;
@@ -167,7 +276,19 @@ export const Drawn: React.FC = () => {
   const world = `translate(540 960) scale(${cam.z}) translate(${-cam.x} ${-cam.y}) translate(0 ${WIN.y}) scale(${WIN.k})`;
   // the backdrop and the bokeh move less than the stage (parallax)
   const back = `translate(540 960) scale(${cam.z}) translate(${-(540 + (cam.x - 540) * 0.55)} ${-cam.y}) translate(0 ${WIN.y}) scale(${WIN.k})`;
-  const flutter = Math.sin(s * 0.21) * 2 + Math.sin(s * 0.53) * 1.2;
+  // at the lectern: the hands come down onto the end of the board (beats 140–141), then he breathes
+  const land = easeOut(inv(at(B.arrive), at(B.touch), s));
+  const liftU = -14 * (1 - land);
+  const liftV = 46 * (1 - land);
+  const breath = desk ? 1.8 * Math.sin((2 * Math.PI * Math.max(0, b - B.touch)) / 4) : 0;
+  const sh: [number, number] = [SHOULDER[0], SHOULDER[1] - breath];
+  const wristN = onBoard(WRIST[0] + liftU, WRIST[1] + liftV);
+  const elbowN = elbowOf(sh, wristN);
+  const farU = 16;
+  const farV = 2;
+  const wristF = onBoard(WRIST[0] + farU + liftU, WRIST[1] + farV + liftV);
+  const tTouch = s - at(B.touch);
+  const glint = tTouch >= -0.75 ? Math.exp(-Math.max(0, tTouch) / 5) : 0;
   const f0 = footAt(0, b);
   const f1 = footAt(1, b);
   const hip: [number, number] = [hx, hy];
@@ -217,9 +338,9 @@ export const Drawn: React.FC = () => {
       <rect width={1080} height={1920} fill="url(#mk-sky)" />
       {/* the backdrop behind the dais: dark, a rail, out-of-focus lights */}
       <g transform={back}>
-        <rect x={-900} y={990} width={5200} height={680} fill="#0b1427" />
-        <rect x={-900} y={1290} width={5200} height={5} fill={C.gold} opacity={0.25} />
-        {Array.from({ length: 60 }).map((_, i) => (
+        <rect x={-900} y={990} width={7200} height={680} fill="#0b1427" />
+        <rect x={-900} y={1290} width={7200} height={5} fill={C.gold} opacity={0.25} />
+        {Array.from({ length: 82 }).map((_, i) => (
           <rect key={i} x={-900 + i * 88} y={1295} width={10} height={355} fill="#101b33" />
         ))}
         {BOKEH.map((k, i) => (
@@ -228,15 +349,16 @@ export const Drawn: React.FC = () => {
       </g>
       <g transform={world}>
         {/* light tower behind the songkok, its lamp head above the frame */}
-        <rect x={818} y={-640} width={22} height={930} fill="#2a3756" />
-        <rect x={818} y={-640} width={4} height={930} fill={C.gold} opacity={0.5} />
+        <rect x={818} y={-640} width={22} height={1180} fill="#2a3756" />
+        <rect x={818} y={-640} width={4} height={1180} fill={C.gold} opacity={0.5} />
         <rect x={776} y={-700} width={106} height={70} rx={6} fill="#1c2742" />
         {Array.from({ length: 12 }).map((_, i) => (
           <circle key={i} cx={792 + (i % 4) * 25} cy={-684 + Math.floor(i / 4) * 20} r={6} fill="#ffe7a8" />
         ))}
         <circle cx={829} cy={-665} r={170} fill="url(#mk-lamp)" opacity={0.6} />
-        {/* canopy, top right */}
-        <path d="M 1230 -40 L 1760 -40 L 1760 170 L 1300 150 Z" fill={C.ink} />
+        {/* the roof of the stand on the right: its edge is top right in the real frame, so it is there
+            from the whip in to that frame (in the wider shots it would float in the sky) */}
+        {desk ? <path d="M 1230 -40 L 1760 -40 L 1760 170 L 1300 150 Z" fill={C.ink} /> : null}
         {/* the stands and the crowd */}
         <rect x={-600} y={530} width={4200} height={460} fill={C.stand} />
         {CROWD.map((p, i) => (
@@ -246,25 +368,29 @@ export const Drawn: React.FC = () => {
         {/* umbrella */}
         <path d="M 905 540 Q 1035 445 1170 540 Z" fill="#2b3a5c" />
         <path d="M 905 540 Q 1035 445 1170 540" {...RIM} opacity={0.6} />
-        {/* the aide in a white uniform, behind (kept dim) */}
-        <path d={`M ${P([[520, 1650], [526, 560], [560, 498], [612, 470], [680, 470], [728, 500], [740, 560], [736, 1650]])} Z`} fill="#222b45" />
-        <path d="M 526 560 L 560 498 L 612 470" {...RIM} strokeWidth={1.4} opacity={0.3} />
-        <path d={`M ${P([[608, 395], [606, 440], [622, 466], [662, 468], [676, 438], [676, 396]])} Z`} fill="#1f1814" />
-        <path d={`M ${P([[596, 352], [682, 349], [688, 392], [598, 396]])} Z`} fill={C.ink} />
+        {/* the aide in a white uniform, behind (kept dim); not there on day 0, the lectern waits empty */}
+        {here ? (
+          <>
+            <path d={`M ${P([[520, 1650], [526, 560], [560, 498], [612, 470], [680, 470], [728, 500], [740, 560], [736, 1650]])} Z`} fill="#222b45" />
+            <path d="M 526 560 L 560 498 L 612 470" {...RIM} strokeWidth={1.4} opacity={0.3} />
+            <path d={`M ${P([[608, 395], [606, 440], [622, 466], [662, 468], [676, 438], [676, 396]])} Z`} fill="#1f1814" />
+            <path d={`M ${P([[596, 352], [682, 349], [688, 392], [598, 396]])} Z`} fill={C.ink} />
+          </>
+        ) : null}
         {/* the stage floor: boards and the front lip */}
-        <rect x={-900} y={FLOOR} width={5200} height={120} fill="#131b2f" />
+        <rect x={-900} y={FLOOR} width={7200} height={120} fill="#131b2f" />
         {[FLOOR + 22, FLOOR + 50, FLOOR + 84].map((y, r) => (
           <g key={r}>
-            <rect x={-900} y={y} width={5200} height={2} fill="#22304d" />
-            {Array.from({ length: 34 }).map((_, i) => (
+            <rect x={-900} y={y} width={7200} height={2} fill="#22304d" />
+            {Array.from({ length: 46 }).map((_, i) => (
               <rect key={i} x={-900 + i * 160 + (r % 2) * 80} y={y - (r === 0 ? 22 : r === 1 ? 28 : 34)} width={2} height={r === 0 ? 22 : r === 1 ? 28 : 34} fill="#22304d" />
             ))}
           </g>
         ))}
-        <rect x={-900} y={FLOOR + 120} width={5200} height={4} fill={C.gold} opacity={0.55} />
-        <rect x={-900} y={FLOOR + 124} width={5200} height={900} fill="#070b16" />
+        <rect x={-900} y={FLOOR + 120} width={7200} height={4} fill={C.gold} opacity={0.55} />
+        <rect x={-900} y={FLOOR + 124} width={7200} height={2600} fill="#070b16" />
         {/* the skirt of the dais below the lip: soft pleats */}
-        {Array.from({ length: 70 }).map((_, i) => (
+        {Array.from({ length: 95 }).map((_, i) => (
           <rect key={i} x={-900 + i * 76} y={FLOOR + 128} width={30} height={700} fill="#0b1120" />
         ))}
         {/* microphones on their stand */}
@@ -284,17 +410,29 @@ export const Drawn: React.FC = () => {
         {/* the slanted reading desk and its body, down to the floor */}
         <path d={`M ${P([[279, 495], [714, 750], [714, 770], [279, 515]])} Z`} fill="#b9b1a0" opacity={0.85} />
         <path d="M 279 495 L 714 750" {...RIM} />
+        {desk ? (
+          <g transform={`translate(${TIP[0]} ${TIP[1]}) rotate(${BOARD_DEG})`} opacity={clamp((s - at(B.arrive) + 0.75) / 4)}>
+            <path d="M 24 -2 L 236 -2 L 240 -15 L 26 -15 Z" fill={C.cream} opacity={0.9} />
+            <path d="M 60 -6 L 200 -6 M 60 -10 L 180 -10" stroke="#a49c8a" strokeWidth={1.2} opacity={0.6} />
+          </g>
+        ) : null}
+        {desk ? (
+          <g transform={`translate(${TIP[0]} ${TIP[1]}) rotate(${BOARD_DEG})`}>
+            <ellipse cx={40} cy={-3} rx={54} ry={6} fill="#000" opacity={0.45 * land} filter="url(#mk-bokeh)" />
+          </g>
+        ) : null}
+        {glint > 0.01 ? <path d={`M ${onBoard(-4, 0).join(" ")} L ${onBoard(170, 0).join(" ")}`} stroke={C.goldHi} strokeWidth={5} strokeLinecap="round" opacity={0.85 * glint} filter="url(#mk-bokeh)" /> : null}
         <path d={`M ${P([[474, 770], [729, 770], [729, FLOOR], [474, FLOOR]])} Z`} fill="#0a0f1c" />
         <path d={`M 729 770 L 729 ${FLOOR}`} {...RIM} strokeWidth={1.4} opacity={0.35} />
         {/* shadows of his feet */}
-        {[f0, f1].map((f, i) => (
+        {(here ? [f0, f1] : []).map((f, i) => (
           <ellipse key={i} cx={f.x - 56} cy={FLOOR + 3} rx={110 * (1 - (ANKLE - f.y) / 160)} ry={9} fill="#000" opacity={0.45 * (1 - (ANKLE - f.y) / 90)} />
         ))}
         {/* far leg, then near leg (both under the sampin) */}
-        <Leg h={hip} f={f1} near={false} on={1} />
-        <Leg h={hip} f={f0} near on={1} />
+        {here ? <Leg h={hip} f={f1} near={false} on={1} /> : null}
+        {here ? <Leg h={hip} f={f0} near on={1} /> : null}
         {/* gold dust off each heel strike */}
-        {!desk
+        {here && !desk
           ? [0, 1].map((j) => {
               const n = Math.floor(b);
               const since = b - n;
@@ -308,87 +446,74 @@ export const Drawn: React.FC = () => {
             })
           : null}
         {/* everything above the hips moves with the body */}
-        <g transform={`translate(${dx} ${dy}) rotate(${lean} ${X_FINAL} ${HIP_Y})`}>
-          {/* sampin (songket wrap) from the waist to above the knees */}
-          <path d={`M ${P([[730, 830], [930, 830], [hemBack - dx, HEM], [hemFront - dx, HEM]])} Z`} fill="url(#mk-songket)" />
-          <path d={`M ${hemFront - dx} ${HEM} L 730 830`} {...RIM} opacity={0.7} />
-          <path d={`M ${hemFront - dx} ${HEM} L ${hemBack - dx} ${HEM}`} stroke={C.gold} strokeWidth={4} opacity={0.5} vectorEffect="non-scaling-stroke" />
-          {/* his body (dark baju) and shoulders */}
-          <path d={`M ${P([[742, 515], [800, 498], [860, 496], [906, 506], [928, 600], [936, 760], [934, 850], [724, 850], [724, 760], [734, 600]])} Z`} fill={C.navy} />
-          <path d={`M ${P([[724, 820], [734, 600], [742, 515], [800, 498], [860, 496], [906, 506]])}`} {...RIM} />
-          {desk ? (
-            <>
-              {/* forearm and sleeve cuff */}
-              <path d={`M ${P([[770, 540], [820, 548], [826, 612], [784, 634], [768, 592]])} Z`} fill={C.navy2} />
-              <path d={`M ${P([[768, 588], [806, 578], [816, 624], [778, 634]])} Z`} fill={C.navy} />
-              <path d="M 768 588 L 806 578" {...RIM} />
-              {/* the paper in his hands */}
-              <g transform={`translate(0 ${flutter * 0.4}) rotate(${flutter * 0.25} 690 595)`}>
-                <path d={`M ${P([[630, 568], [744, 577], [750, 616], [636, 609]])} Z`} fill={C.cream} />
-                <path d="M 644 580 L 724 586 M 646 589 L 730 595 M 648 598 L 712 603" stroke="#a49c8a" strokeWidth={1.4} opacity={0.55} />
-                <path d="M 630 568 L 744 577" {...RIM} />
-                {[644, 653, 662, 671].map((x, i) => (
-                  <g key={i}>
-                    <path d={`M ${x - 4} ${571 + i * 0.7} C ${x - 4} ${563 + i * 0.7} ${x + 4} ${563 + i * 0.7} ${x + 4} ${571 + i * 0.7} L ${x + 4} ${580 + i * 0.7} C ${x + 4} ${584 + i * 0.7} ${x - 4} ${584 + i * 0.7} ${x - 4} ${580 + i * 0.7} Z`} fill="#33221c" />
-                    <path d={`M ${x - 4} ${571 + i * 0.7} C ${x - 4} ${563 + i * 0.7} ${x + 4} ${563 + i * 0.7} ${x + 4} ${571 + i * 0.7}`} {...RIM} strokeWidth={1.6} />
-                  </g>
-                ))}
-              </g>
-              {/* near hand: knuckles along the paper's top edge, fingers curling over it */}
-              <path
-                d="M 776 596 C 768 588 758 583 748 581 C 744 576 738 575 735 579 C 731 574 725 573 722 578 C 718 573 712 573 709 578 C 705 574 699 575 697 581 C 694 588 695 597 700 602 C 704 606 709 604 710 599 L 712 590 C 714 600 719 606 724 604 C 727 602 727 596 726 591 C 729 600 734 606 739 603 C 742 601 741 595 740 590 C 744 598 750 602 754 598 C 757 604 760 612 756 620 C 750 628 738 630 732 624 C 728 620 731 614 737 614 C 750 616 768 618 780 612 Z"
-                fill="#3b2721"
-              />
-              <path d="M 776 596 C 768 588 758 583 748 581 L 752 598 C 762 601 770 604 778 604 Z" fill="#5b3b2d" />
-              <path d="M 712 590 L 711 600 M 726 591 L 725 601 M 740 590 L 739 600" stroke="#1f130e" strokeWidth={1.2} />
-              <path d="M 776 596 C 768 588 758 583 748 581 C 744 576 738 575 735 579 C 731 574 725 573 722 578 C 718 573 712 573 709 578 C 705 574 699 575 697 581 C 694 588 695 597 700 602" {...RIM} />
-            </>
-          ) : (
-            // walking: the arm hangs and swings, the rolled proclamation in his hand
-            <g transform={`rotate(${swing} 846 548)`}>
-              <path d={`M ${P([[818, 540], [876, 540], [884, 760], [870, 900], [828, 900], [814, 760]])} Z`} fill={C.navy2} />
-              <path d="M 818 540 L 814 760 L 828 900" {...RIM} opacity={0.8} />
-              <path d={`M ${P([[826, 892], [872, 892], [870, 914], [828, 914]])} Z`} fill={C.navy} />
-              <g transform="rotate(-6 830 927)">
-                <rect x={738} y={914} width={188} height={27} rx={5} fill="#ddd3bd" />
-                <rect x={740} y={915} width={184} height={8} rx={4} fill="#f6efdf" opacity={0.7} />
-                <ellipse cx={740} cy={927.5} rx={7} ry={13.5} fill="#b3a88f" />
-                <ellipse cx={740} cy={927.5} rx={3} ry={6} fill="#7d735e" />
-                <rect x={800} y={912} width={13} height={31} fill={C.goldLo} />
-                <path d="M 742 914 L 926 914" {...RIM} opacity={0.6} />
-              </g>
-              <path d="M 826 908 C 820 930 832 958 852 960 C 874 962 884 936 876 910 Z" fill="#3b2721" />
-              <path d="M 826 908 C 820 930 832 958 852 960" {...RIM} strokeWidth={1.6} />
+        {here ? (
+          <g transform={`translate(${dx} ${dy}) rotate(${lean} ${X_FINAL} ${HIP_Y})`}>
+            {/* sampin (songket wrap) from the waist to above the knees */}
+            <path d={`M ${P([[730, 830], [930, 830], [hemBack - dx, HEM], [hemFront - dx, HEM]])} Z`} fill="url(#mk-songket)" />
+            <path d={`M ${hemFront - dx} ${HEM} L 730 830`} {...RIM} opacity={0.7} />
+            <path d={`M ${hemFront - dx} ${HEM} L ${hemBack - dx} ${HEM}`} stroke={C.gold} strokeWidth={4} opacity={0.5} vectorEffect="non-scaling-stroke" />
+            {/* at the lectern, the far arm: its hand on the board just beyond the near one, the forearm going behind him */}
+            {desk ? (
+              <>
+                <path d={band(wristF, [wristF[0] + 90, wristF[1] + 14], 34, 42)} fill="#0a1222" />
+                <Hand u={farU + liftU} v={farV + liftV} near={false} />
+              </>
+            ) : null}
+            {/* his body (dark baju) and shoulders */}
+            <g transform={`translate(0 ${-breath})`}>
+              <path d={`M ${P([[742, 515], [800, 498], [860, 496], [906, 506], [928, 600], [936, 760], [934, 850], [724, 850], [724, 760], [734, 600]])} Z`} fill={C.navy} />
+              <path d={`M ${P([[724, 820], [734, 600], [742, 515], [800, 498], [860, 496], [906, 506]])}`} {...RIM} />
             </g>
-          )}
-          {/* neck and collar */}
-          <path d={`M ${P([[778, 466], [790, 502], [866, 500], [858, 462]])} Z`} fill="#2a1f1b" />
-          <path d={`M ${P([[770, 492], [800, 502], [870, 500], [880, 488], [866, 512], [790, 516]])} Z`} fill={C.navy2} />
-          {/* head in profile, facing left */}
-          <path
-            d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470], [800, 478], [848, 470], [888, 432], [892, 376]])} Z`}
-            fill="#3b2a22"
-          />
-          <path d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470]])}`} {...RIM} />
-          {/* songkok */}
-          <path d={`M ${P([[770, 282], [886, 278], [892, 372], [768, 376]])} Z`} fill={C.ink} />
-          <path d={`M ${P([[768, 376], [770, 282], [886, 278]])}`} {...RIM} />
-        </g>
+            {desk ? (
+              <>
+                {/* the near arm: upper arm from the shoulder, the elbow back, the forearm forward to the hand on the board */}
+                <path d={band(sh, elbowN, 60, 52)} fill="#131d36" />
+                <circle cx={elbowN[0]} cy={elbowN[1]} r={26} fill="#131d36" />
+                <path d={band(elbowN, wristN, 52, 38)} fill="#1c2a49" />
+                <path d={band(wristN, toward(wristN, elbowN, 16), 40, 43)} fill="#0d1628" />
+                <path d={edgeToward(sh, elbowN, 60, 52, -1, 0)} {...RIM} opacity={0.22} />
+                <path d={edgeToward(elbowN, wristN, 52, 38, 0, -1)} {...RIM} />
+                <Hand u={liftU} v={liftV} near />
+              </>
+            ) : (
+              // walking: the arm hangs and swings, the rolled proclamation in his hand
+              <g transform={`rotate(${swing} 846 548)`}>
+                <path d={`M ${P([[818, 540], [876, 540], [884, 760], [870, 900], [828, 900], [814, 760]])} Z`} fill={C.navy2} />
+                <path d="M 818 540 L 814 760 L 828 900" {...RIM} opacity={0.8} />
+                <path d={`M ${P([[826, 892], [872, 892], [870, 914], [828, 914]])} Z`} fill={C.navy} />
+                <g transform="rotate(-6 830 927)">
+                  <rect x={738} y={914} width={188} height={27} rx={5} fill="#ddd3bd" />
+                  <rect x={740} y={915} width={184} height={8} rx={4} fill="#f6efdf" opacity={0.7} />
+                  <ellipse cx={740} cy={927.5} rx={7} ry={13.5} fill="#b3a88f" />
+                  <ellipse cx={740} cy={927.5} rx={3} ry={6} fill="#7d735e" />
+                  <rect x={800} y={912} width={13} height={31} fill={C.goldLo} />
+                  <path d="M 742 914 L 926 914" {...RIM} opacity={0.6} />
+                </g>
+                <path d="M 826 908 C 820 930 832 958 852 960 C 874 962 884 936 876 910 Z" fill="#3b2721" />
+                <path d="M 826 908 C 820 930 832 958 852 960" {...RIM} strokeWidth={1.6} />
+              </g>
+            )}
+            <g transform={`translate(0 ${-breath})`}>
+              {/* neck and collar */}
+              <path d={`M ${P([[778, 466], [790, 502], [866, 500], [858, 462]])} Z`} fill="#2a1f1b" />
+              <path d={`M ${P([[770, 492], [800, 502], [870, 500], [880, 488], [866, 512], [790, 516]])} Z`} fill={C.navy2} />
+              {/* head in profile, facing left */}
+              <path d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470], [800, 478], [848, 470], [888, 432], [892, 376]])} Z`} fill="#3b2a22" />
+              <path d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470]])}`} {...RIM} />
+              {/* songkok */}
+              <path d={`M ${P([[770, 282], [886, 278], [892, 372], [768, 376]])} Z`} fill={C.ink} />
+              <path d={`M ${P([[768, 376], [770, 282], [886, 278]])}`} {...RIM} />
+            </g>
+          </g>
+        ) : null}
       </g>
-      {/* spotlight cone from above, following him, with dust */}
+      {/* light: a cone from the tower onto the lectern (it waits there on day 0), another following him */}
       <g transform={world}>
-        {desk ? <ellipse cx={700} cy={598} rx={150} ry={95} fill="url(#mk-lamp)" opacity={0.42} style={{ mixBlendMode: "screen" }} /> : null}
-        <path d={`M ${hx - 70} -760 L ${hx + 70} -760 L ${hx + 330} ${FLOOR + 60} L ${hx - 370} ${FLOOR + 60} Z`} fill="url(#mk-cone)" filter="url(#mk-soft)" opacity={lerp(1, 0.3, inv(1.1, 2.2, cam.z))} style={{ mixBlendMode: "screen" }} />
-        <ellipse cx={hx - 30} cy={FLOOR + 10} rx={300} ry={26} fill="#ffe2a0" opacity={0.18} filter="url(#mk-soft)" />
-        {Array.from({ length: 80 }).map((_, i) => {
-          const r = hash(i * 4.1 + 2);
-          const x = hx - 300 + hash(i * 9.7) * 600 + Math.sin(s * 0.025 + i) * 10;
-          const y = FLOOR - ((hash(i * 2.3 + 7) * 2300 + s * (0.8 + r * 1.4)) % 2300);
-          const tw = 0.3 + 0.7 * Math.abs(Math.sin(s * 0.06 + i * 1.3));
-          return <circle key={i} cx={x} cy={y} r={(1.4 + r * 2.4) / Math.max(1, cam.z * 0.35)} fill={r > 0.7 ? C.goldHi : C.cream} opacity={0.5 * tw} />;
-        })}
+        {desk ? <ellipse cx={712} cy={732} rx={130} ry={78} fill="url(#mk-lamp)" opacity={0.42 * clamp((s - at(B.arrive)) / 10)} style={{ mixBlendMode: "screen" }} /> : null}
+        <Cone x={X_FINAL} s={s} z={cam.z} a={1} seed={0} />
+        {here ? <Cone x={hx} s={s} z={cam.z} a={clamp((hx - X_FINAL - 150) / 500)} seed={50} /> : null}
       </g>
-      {/* beats 30–32: outside the real film's frame goes dark, a frame draws itself */}
+      {/* beats 148–152: outside the real film's frame goes dark, a frame draws itself */}
       {dark > 0 ? (
         <>
           <rect x={0} y={0} width={1080} height={WIN.y} fill={C.bgEdge} opacity={0.94 * dark} />
@@ -399,6 +524,3 @@ export const Drawn: React.FC = () => {
     </svg>
   );
 };
-
-// Where his head is on screen in the last drawn frame (and in the real shot): for the name tag.
-export const HEAD_ON_SCREEN = toFilm(826, 300);

@@ -44,7 +44,11 @@ export const Serif: React.FC<{
       whiteSpace: "nowrap",
       ...(gold
         ? {
-            background: `linear-gradient(180deg, ${C.goldHi} 15%, ${C.gold} 55%, ${C.goldLo} 100%)`,
+            // the gradient is painted only inside the box: pad it below so descenders (g, y) are
+            // not cut off (the negative margin keeps the layout as it was)
+            paddingBottom: "0.25em",
+            marginBottom: "-0.25em",
+            background: `linear-gradient(180deg, ${C.goldHi} 12%, ${C.gold} 45%, ${C.goldLo} 82%)`,
             WebkitBackgroundClip: "text",
             backgroundClip: "text",
             color: "transparent",

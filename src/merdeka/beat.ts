@@ -7,9 +7,10 @@
 // （122.0 s；252–253 静，254–255 是两拍蓄力），之后第 156 拍（75.55 s）、第 256 拍（123.94 s）
 // 重拍砸回来。中间每小节的能量几乎一样（压得很扁的翻录），蓄力要靠混音做。
 //
-// 第二版（2026-12-05 晚）：歌一刀不剪。片内第 f 拍 = 歌的第 152 + f 拍，片内的拍子始终是
-// f × 60/124 秒：第 0–3 拍是静音小节（钩子的问句），第 4 拍是第二次 Drop（答案），
-// 第 100–103 拍是第二个静音小节，第 104 拍是最后的大 Drop。
+// 第三版（2026-12-05 夜）：歌从头放、一刀不剪。片内第 f 拍 = 歌的第 f 拍，片内的拍子始终是
+// f × 60/124 秒（歌文件里第 0 拍前的 26.5 ms 不放）：第 0–151 拍是画出来的前置（第 40–43、
+// 72–75 拍底鼓抽空，第 44 拍第一次 Drop），第 152–155 拍是鼓点骤停的静音小节（切进真实影像），
+// 第 156 拍第二次 Drop，第 252–255 拍是第二个静音小节，第 256 拍是最后的大 Drop。
 
 export const FPS = 30;
 export const WIDTH = 1080;
@@ -21,7 +22,7 @@ export const P = 60 / BPM; // seconds per beat
 export const FPB = FPS * P; // 14.516 frames per beat
 
 export const SONG_T0 = 0.0265; // file time of song beat 0 (the kick's click)
-export const SONG_START = 152; // song beat at film beat 0
+export const SONG_START = 0; // song beat at film beat 0
 
 export const songTime = (songBeat: number) => SONG_T0 + songBeat * P;
 export const songBeatOf = (f: number) => SONG_START + f;

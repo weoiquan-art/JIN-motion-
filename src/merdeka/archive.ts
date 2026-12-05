@@ -6,14 +6,17 @@
 //  · the seven "Merdeka!": his single voice shows as arched harmonics (pitch around
 //    330–360 Hz) and the crowd's answer as broadband roar; the onsets below are where his
 //    harmonics start (checked by eye on zoomed spectrograms);
-//  · second version: the voice before the shouts. Up to 46.4 s a studio narrator speaks
-//    (brighter: 2–6 kHz only 12–13 dB under 200–1000 Hz, pitch around 200–220 Hz); from
-//    47.35 s it is his live voice through the stadium's loudspeakers (18–20 dB, pitch around
-//    240–250 Hz), the same voice as the closing line. Phrases (150–1000 Hz above −38 dB):
-//    47.35–52.65 | 53.20–56.86 | 57.59–61.53 | 62.34–64.88, then the first cheer.
+//  · the voice before the shouts. Up to 46.35 s a studio narrator speaks (brighter: 2–6 kHz
+//    only 12–13 dB under 200–1000 Hz, pitch around 200–220 Hz); 46.45–47.30 s is near silence
+//    (−43 … −51 dB, no crowd); from 47.35 s it is his live voice through the stadium's
+//    loudspeakers (18–20 dB, pitch around 240–250 Hz), the same voice as the closing line.
+//    Phrases (150–1000 Hz above −38 dB): 47.35–52.65 | 53.20–56.86 | 57.59–61.53 |
+//    62.34–64.88, then the first cheer.
 //    Gemini's transcript (snippet (3).md) has him reading "…akan kekal menjadi sebuah negara
 //    demokrasi yang merdeka dan berdaulat…" here; nobody has listened, so the film shows that
 //    clause as a quotation of the proclamation, not as a word-by-word subtitle.
+// Third version: nothing of the archive is heard before the cut into the real film (JIN: his
+// voice is the climax and must not be heard early), and its sound is never the narrator's.
 // No React here: the mix and the self-check (Node) import it.
 
 export const ARCHIVE = {
@@ -22,14 +25,26 @@ export const ARCHIVE = {
   /** The film inside the frame, source pixels. */
   picture: { x: 261, y: 0, w: 1398, h: 1080 },
   cuts: [4.08, 6.4, 8.6, 11.12, 15.44, 22.2, 28.16, 33.72, 36.92, 41.8, 45.0, 48.44, 54.28, 56.12, 58.44, 60.92, 61.52, 63.32, 66.4, 67.84, 69.88, 72.36, 75.2, 78.0, 88.56, 91.88, 95.92, 98.96, 102.48, 105.4],
+  /** The stadium from high up, a light tower in the middle (33.72–36.92). */
+  stadium: { from: 33.72, to: 36.92 },
   /** Side shot of him at the lectern, holding the paper (36.92–41.80); the drawn shot matches its frame at 37.7 s. */
   lectern: { from: 37.6, cutEnd: 41.8 },
+  /** People in the stands (41.80–45.00). */
+  stands: { from: 41.8, to: 45.0 },
+  /** The field and the stands, wide (45.00–48.44): from here the archive runs unbroken, picture and sound. */
+  field: { from: 45.0, to: 48.44 },
   /** Front shot of the dais, him at the lectern in the middle (48.44–54.28). */
   front: { from: 48.44, to: 54.28 },
-  /** His reading, piece A: from the pause before his first word to the pause after "… berdaulat". */
-  readA: { from: 47.2, voice: 47.35, voiceEnd: 52.65, to: 53.1 },
-  /** Piece B runs on unbroken from here (the pause before 57.59) to the end of the seventh answer. */
-  readB: { from: 56.95, voice: 57.59 },
+  /** The archive's sound comes in here: after the narrator (out by 46.35), before his first word. */
+  soundFrom: 46.5,
+  /** His reading: four phrases, the last one the proclamation's closing line. */
+  voice: 47.35,
+  phrases: [
+    [47.35, 52.65],
+    [53.2, 56.86],
+    [57.59, 61.53],
+    [62.34, 64.88],
+  ],
   /** His last phrase before the cheer ("… Kuala Lumpur, 31 haribulan Ogos 1957", as the printed proclamation ends). */
   lastLine: { from: 62.34, to: 64.88 },
   cheer: 64.8,
@@ -39,6 +54,4 @@ export const ARCHIVE = {
   seventhAnswer: 86.1,
   /** A new sound starts at 88.45 (the next shot): the archive must be out by then. */
   roarEnd: 88.3,
-  /** The fifth shout, used once more in the hook: "Mer" 79.50, "de" 79.90, "ka" 80.13, voice out by 80.55, the crowd from 80.8. */
-  teaser: { from: 79.38, mer: 79.53, de: 79.9, ka: 80.13, to: 81.5 },
 } as const;
