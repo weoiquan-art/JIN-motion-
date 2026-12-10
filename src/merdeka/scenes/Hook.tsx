@@ -14,7 +14,7 @@ import { B } from "../timeline.ts";
 //   beats 2, 4  the Chinese, the Malay
 //   beats 12–14 the answer, a syllable a beat: MER · DE · KA!
 //   beat 15     what it means
-//   beats 22–24 the hook fades as the promise begins
+//   beats 22–24 the hook fades as his life begins
 
 const Q_Y = 610;
 const W_Y = 1010;
@@ -25,7 +25,7 @@ export const Hook: React.FC = () => {
   // the question rises and dims a little when the answer comes; everything fades at the end
   const rise = easeInOut(inv(at(B.answer) - 2, at(B.answer) + 10, s));
   const qAlpha = lerp(1, 0.55, rise);
-  const out = easeIn(inv(at(B.hookOut), at(B.promise), s));
+  const out = easeIn(inv(at(B.hookOut), at(B.life), s));
   const beatPulse = b >= B.answer ? Math.exp(-(s - at(Math.floor(b))) / 5) : 0;
   const glow = s >= at(B.answer + 2) - 0.75 ? 0.6 + 0.4 * beatPulse : s >= at(B.answer) - 0.75 ? 0.35 : 0;
   // the English question is already there on frame 0 (the cover), the other lines land on their beats

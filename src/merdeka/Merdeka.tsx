@@ -1,28 +1,27 @@
 import React from "react";
 import { AbsoluteFill, Html5Audio, staticFile, useCurrentFrame } from "remotion";
 import "./fonts";
-import { easeInOut, inv, pop } from "../postcode/anim.ts";
+import { easeIn, easeInOut, inv, pop } from "../postcode/anim.ts";
 import { at, beatNow, isBar } from "./beat.ts";
 import { TEXT } from "./content.ts";
 import { Grain, Land, Serif, Vignette } from "./parts";
-import { Announce } from "./scenes/Announce";
 import { ArchiveHud, ArchiveWindow, buildDark, lecternPush } from "./scenes/Archive";
 import { Celebration } from "./scenes/Celebration";
-import { Countdown, DayZero } from "./scenes/Countdown";
 import { Drawn, HEAD } from "./scenes/Drawn";
 import { Hook } from "./scenes/Hook";
+import { DayZero, Life } from "./scenes/Life";
 import { C } from "./style.ts";
 import { B } from "./timeline.ts";
 
-// 七声 Merdeka，第三版（2026-12-05 夜）。JIN 看完第二版：前置太赶、字读不完；开场就放了他的原声，
-// 把高潮剧透了；画的手悬在半空，真片的名牌指偏了。这一版歌从头放、一刀不剪：
-// 问句钩子（只有字）→ 1956 年宣布独立日期、558 天 → 第一次 Drop 上的长路倒数 → 第 0 天，空讲台
-// 等着 → 画出来的他走上台，双手搭上讲台斜板的下端 → 鼓点骤停的那一小节对位剪辑进真实影像（名牌
-// 圈住他的头）→ 第二次 Drop 上真实的体育场 → 他的宣读、七声原样 → 蓄力 → 第七声的回应上最后的
-// 大 Drop → 1957 年国旗的新月和 11 角星。他的原声在切进真片之后才第一次出现。
-// 字幕英文为主，华文、马来文为辅。时间都在 timeline.ts；画面里的字在 content.ts。
+// 七声 Merdeka，第四版（2026-12-10）。JIN 看完第三版：前奏的节拍没问题，但前置的重点不该是体育馆，
+// 应该是国父的经历和局限；真实画面照第二版：画出来的人走到台前就变成真实，接着准备喊口号。
+// 问句钩子（只有字）→ 他一路走过来：1903 年到 1956 年，上方年份、下面一块字幕，画出来的他（剪影）
+// 一拍一步，战争和和谈失败时停步低头 → 天数 558 翻到 0，他走出画面 → 第 0 天，空讲台等着 → 他踩着
+// 同样的步子走上台，双手搭上讲台（名牌圈住他的头）→ 鼓点骤停的那一小节对位剪辑进真实影像，他的
+// 声音同时进来 → 宣读、七声原样 → 蓄力 → 第七声的回应上最后的大 Drop → 1957 年国旗的新月和
+// 11 角星。字幕英文为主，华文、马来文为辅。时间都在 timeline.ts；画面里的字在 content.ts。
 
-// short white flashes: the answer, the road, day 0, the first step, the arrival, the cut, drop 2, the drop
+// short white flashes: the answer, his first step, day 0, the first step on the stage, the arrival, the cut, the drop
 const FLASHES: [number, number][] = [
   [B.answer, 0.45],
   [B.road, 0.3],
@@ -30,7 +29,6 @@ const FLASHES: [number, number][] = [
   [B.walk, 0.3],
   [B.arrive, 0.2],
   [B.match, 0.45],
-  [B.stadium, 0.3],
   [B.drop, 0.9],
 ];
 
@@ -45,10 +43,12 @@ const Flash: React.FC = () => {
 };
 
 // A warm glow from the edges on every beat where the music drives the picture (downbeats brighter):
-// the road, the montage on the second drop, the ending.
+// while he walks through his life (not while he stands in the war and after the failed talks),
+// and the ending.
 const GLOW: [number, number, number][] = [
-  [B.road, B.day0, 0.22],
-  [B.stadium, B.stands + 5, 0.2],
+  [B.road, B.war, 0.2],
+  [B.bar, B.baling, 0.2],
+  [B.treaty, B.day0, 0.22],
   [B.drop, B.end - 2, 0.3],
 ];
 const BeatGlow: React.FC = () => {
@@ -104,7 +104,7 @@ const StadiumText: React.FC = () => {
   );
 };
 
-// His name (beats 142–156). JIN: in the second version the line seemed to point at the aide in
+// His name (beats 142–159, gone before the front shot at 160). JIN: in the second version the line seemed to point at the aide in
 // white (it ran down the light pole past the aide's cap to the top of his songkok). Now a ring
 // goes round his head (the drawn one, then the real one in the same place: the side shot's push
 // is centred on his head), and the line leaves the ring on his side, up to the label on the right.
@@ -112,8 +112,9 @@ const LABEL_Y = 452; // the underline under the label
 const LABEL_X = 780; // the underline's left end (the line arrives here)
 const NameTag: React.FC = () => {
   const s = useCurrentFrame();
-  if (s < at(B.name) - 0.75 || s >= at(B.stadium)) return null;
+  if (s < at(B.name) - 0.75 || s >= at(B.front)) return null;
   const t = s - at(B.name);
+  const gone = easeIn(inv(at(B.front - 2), at(B.front - 1), s));
   const ring = easeInOut(inv(-0.75, 9, t));
   const lead = easeInOut(inv(5, 13, t));
   const under = easeInOut(inv(10, 18, t));
@@ -126,7 +127,7 @@ const NameTag: React.FC = () => {
   const x0 = HEAD.x + rx * Math.cos(a);
   const y0 = HEAD.y + ry * Math.sin(a);
   return (
-    <>
+    <div style={{ position: "absolute", inset: 0, opacity: 1 - gone }}>
       <div style={{ position: "absolute", left: 460, right: 0, top: 230, height: 280, opacity: label, background: "radial-gradient(ellipse 60% 60% at 62% 55%, rgba(5,8,17,0.8), rgba(5,8,17,0) 100%)" }} />
       <svg
         width={1080}
@@ -162,7 +163,7 @@ const NameTag: React.FC = () => {
           {TEXT.name.zh} · {TEXT.role.zh} · {TEXT.role.ms}
         </Serif>
       </div>
-    </>
+    </div>
   );
 };
 
@@ -175,9 +176,8 @@ export const Merdeka: React.FC = () => {
         background: `radial-gradient(ellipse 90% 70% at 50% 42%, ${C.bgCenter}, ${C.bgEdge})`,
       }}
     >
-      {s < at(B.promise) ? <Hook /> : null}
-      {s >= at(B.promise) - 1 && s < at(B.road) ? <Announce /> : null}
-      {s >= at(B.road) - 4 && s < at(B.day0) ? <Countdown /> : null}
+      {s < at(B.life) ? <Hook /> : null}
+      {s >= at(B.hookOut) && s < at(B.day0) ? <Life /> : null}
       {s >= at(B.day0) && s < at(B.match) ? <Drawn /> : null}
       {inArchive ? <ArchiveWindow /> : null}
       {s >= at(B.drop) ? <Celebration /> : null}

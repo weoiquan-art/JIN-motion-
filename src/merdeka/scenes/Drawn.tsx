@@ -2,6 +2,7 @@ import React from "react";
 import { useCurrentFrame } from "remotion";
 import { clamp, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
 import { at, beatNow } from "../beat.ts";
+import { ANKLE, Body, FLOOR, type Foot, hemOf, HIP_Y, Leg, LS, P, RIM } from "../figure";
 import { C, WIN, WIN_H } from "../style.ts";
 import { B } from "../timeline.ts";
 
@@ -23,6 +24,8 @@ import { B } from "../timeline.ts";
 // The walk is a pure function of the beat: two-bone legs (hip → knee → ankle) solved for feet
 // that stay planted while the body moves, so nothing slides. The arms at the lectern are
 // two-bone too (shoulder → elbow → wrist), the elbows bending back, the hands planted.
+// Fourth version: his body (legs, sampin, baju, arm, head, songkok) is in ../figure.tsx, shared
+// with his life (Life.tsx); drawn here exactly as before.
 
 type Cam = { x: number; y: number; z: number };
 export const toFilm = (px: number, py: number): [number, number] => [px * WIN.k, WIN.y + py * WIN.k];
@@ -32,13 +35,7 @@ const pt = (px: number, py: number) => {
 };
 
 // ------------------------------------------------------------------ the walk
-const X_FINAL = 822; // hip x at the lectern
-const HIP_Y = 990;
-export const FLOOR = 1650;
-const ANKLE = FLOOR - 42;
-const L1 = 314; // thigh
-const L2 = 314; // shin
-const LS = 270; // one step
+const X_FINAL = 822; // hip x at the lectern (BODY_X in figure.tsx)
 const LAST = B.arrive - 1; // the last full step (foot 1, under the hip's final place)
 
 const hipX = (b: number) => {
@@ -52,7 +49,6 @@ const hipX = (b: number) => {
 const plant = (n: number) => (n <= LAST ? X_FINAL + LS * (LAST - n) : X_FINAL + 34);
 const hipAt = (b: number): [number, number] => [hipX(b), HIP_Y - (b < B.arrive ? 12 * Math.sin(Math.PI * (b - Math.floor(b))) : 0)];
 
-type Foot = { x: number; y: number; rot: number };
 // foot 0 strikes on even beats (and brings the feet together on beat 28), foot 1 on odd beats
 const footAt = (j: 0 | 1, b: number): Foot => {
   const last = j === 0 ? B.arrive : LAST;
@@ -73,56 +69,6 @@ const footAt = (j: 0 | 1, b: number): Foot => {
     rot: lerp(-16, 10, easeInOut(v)),
   };
 };
-// two-bone leg: the knee bends forward (towards −x, where he walks)
-const knee = (h: [number, number], a: [number, number]): [number, number] => {
-  const dx = a[0] - h[0];
-  const dy = a[1] - h[1];
-  const d = Math.min(Math.hypot(dx, dy), L1 + L2 - 0.01);
-  const ang = Math.atan2(dy, dx);
-  const al = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
-  return [h[0] + L1 * Math.cos(ang + al), h[1] + L1 * Math.sin(ang + al)];
-};
-
-const RIM = { stroke: C.gold, strokeWidth: 2.4, fill: "none", vectorEffect: "non-scaling-stroke" as const, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
-const P = (pts: number[][]) => pts.map((p) => p.join(",")).join(" ");
-
-// an oxford in profile, toe to the left; (0, 0) is the ankle, the sole's bottom at y 42
-const SHOE_UPPER = "M 36 -12 C 30 -24 0 -26 -24 -20 C -52 -12 -84 0 -112 10 C -140 18 -158 24 -155 33 L -150 36 L 42 36 C 45 20 43 0 36 -12 Z";
-const SHOE_TOP = "M 36 -12 C 30 -24 0 -26 -24 -20 C -52 -12 -84 0 -112 10 C -140 18 -158 24 -155 33";
-const SHOE_SOLE = "M -153 33 L 43 33 L 43 42 L -8 42 L -12 38 L -72 38 L -78 42 L -140 42 C -152 42 -158 38 -153 33 Z";
-
-const Leg: React.FC<{ h: [number, number]; f: Foot; near: boolean; on: number }> = ({ h, f, near, on }) => {
-  const a: [number, number] = [f.x, f.y];
-  const k = knee(h, a);
-  const fill = near ? "#17223d" : "#0c1426";
-  // shin direction and its normal (for the hem and the rim light on the front edge)
-  const sl = Math.hypot(a[0] - k[0], a[1] - k[1]) || 1;
-  const ux = (a[0] - k[0]) / sl;
-  const uy = (a[1] - k[1]) / sl;
-  const nx = -uy;
-  const ny = ux;
-  const side = nx < 0 ? 1 : -1; // the front (−x) side
-  const hem: [number, number] = [a[0] + ux * 6, a[1] + uy * 6];
-  const W = 36;
-  return (
-    <g>
-      {/* shoe: heel at the ankle, toe pointing left */}
-      <g transform={`translate(${a[0]} ${a[1]}) rotate(${f.rot})`}>
-        <path d={SHOE_UPPER} fill={near ? "#080a11" : "#05060b"} />
-        <path d={SHOE_SOLE} fill={near ? "#232836" : "#12151e"} />
-        <path d="M -104 12 C -113 21 -113 29 -109 35" stroke="#1d2433" strokeWidth={3} fill="none" />
-        <path d="M -40 -16 L -50 -9 M -52 -12 L -62 -5" stroke="#2c3550" strokeWidth={4} strokeLinecap="round" />
-        <ellipse cx={-128} cy={20} rx={17} ry={5} transform="rotate(-18 -128 20)" fill={C.cream} opacity={near ? 0.2 : 0.06} />
-        <path d={SHOE_TOP} {...RIM} opacity={(near ? 0.9 : 0.3) * on} />
-      </g>
-      {/* trouser leg over it: thigh (round at the knee), shin ending in a straight hem */}
-      <line x1={h[0]} y1={h[1]} x2={k[0]} y2={k[1]} stroke={fill} strokeWidth={96} strokeLinecap="round" />
-      <path d={`M ${k[0] + nx * W} ${k[1] + ny * W} L ${hem[0] + nx * (W + 3)} ${hem[1] + ny * (W + 3)} L ${hem[0] - nx * (W + 3)} ${hem[1] - ny * (W + 3)} L ${k[0] - nx * W} ${k[1] - ny * W} Z`} fill={fill} />
-      <line x1={k[0] + nx * 30 * side} y1={k[1] + ny * 30 * side} x2={hem[0] + nx * 32 * side} y2={hem[1] + ny * 32 * side} {...RIM} opacity={(near ? 0.75 : 0.25) * on} />
-    </g>
-  );
-};
-
 // ------------------------------------------------------------------ the arms at the lectern
 // The reading board's top edge runs from (279, 495) down to its lower end at (714, 750), as in
 // the real frame. His hands rest on that end (JIN circled them there: about x 657–799,
@@ -293,16 +239,7 @@ export const Drawn: React.FC = () => {
   const f1 = footAt(1, b);
   const hip: [number, number] = [hx, hy];
   // sampin hem: in front of the leading thigh, behind the trailing one
-  const HEM = 1185;
-  const thighAt = (f: Foot) => {
-    const k = knee(hip, [f.x, f.y]);
-    const t = (HEM - hy) / Math.max(1, k[1] - hy);
-    return hx + (k[0] - hx) * t;
-  };
-  const t0 = thighAt(f0);
-  const t1 = thighAt(f1);
-  const hemFront = Math.min(t0, t1) - 52;
-  const hemBack = Math.max(t0, t1) + 56;
+  const { hemFront, hemBack } = hemOf(hip, f0, f1);
   // walking arm: hangs and swings against the near leg
   const swing = desk ? 0 : -9 * Math.cos(Math.PI * (b - B.walk));
   const dark = clamp(inv(at(B.frame) - 4, at(B.match) - 3, s));
@@ -447,64 +384,38 @@ export const Drawn: React.FC = () => {
           : null}
         {/* everything above the hips moves with the body */}
         {here ? (
-          <g transform={`translate(${dx} ${dy}) rotate(${lean} ${X_FINAL} ${HIP_Y})`}>
-            {/* sampin (songket wrap) from the waist to above the knees */}
-            <path d={`M ${P([[730, 830], [930, 830], [hemBack - dx, HEM], [hemFront - dx, HEM]])} Z`} fill="url(#mk-songket)" />
-            <path d={`M ${hemFront - dx} ${HEM} L 730 830`} {...RIM} opacity={0.7} />
-            <path d={`M ${hemFront - dx} ${HEM} L ${hemBack - dx} ${HEM}`} stroke={C.gold} strokeWidth={4} opacity={0.5} vectorEffect="non-scaling-stroke" />
-            {/* at the lectern, the far arm: its hand on the board just beyond the near one, the forearm going behind him */}
-            {desk ? (
-              <>
-                <path d={band(wristF, [wristF[0] + 90, wristF[1] + 14], 34, 42)} fill="#0a1222" />
-                <Hand u={farU + liftU} v={farV + liftV} near={false} />
-              </>
-            ) : null}
-            {/* his body (dark baju) and shoulders */}
-            <g transform={`translate(0 ${-breath})`}>
-              <path d={`M ${P([[742, 515], [800, 498], [860, 496], [906, 506], [928, 600], [936, 760], [934, 850], [724, 850], [724, 760], [734, 600]])} Z`} fill={C.navy} />
-              <path d={`M ${P([[724, 820], [734, 600], [742, 515], [800, 498], [860, 496], [906, 506]])}`} {...RIM} />
-            </g>
-            {desk ? (
-              <>
-                {/* the near arm: upper arm from the shoulder, the elbow back, the forearm forward to the hand on the board */}
-                <path d={band(sh, elbowN, 60, 52)} fill="#131d36" />
-                <circle cx={elbowN[0]} cy={elbowN[1]} r={26} fill="#131d36" />
-                <path d={band(elbowN, wristN, 52, 38)} fill="#1c2a49" />
-                <path d={band(wristN, toward(wristN, elbowN, 16), 40, 43)} fill="#0d1628" />
-                <path d={edgeToward(sh, elbowN, 60, 52, -1, 0)} {...RIM} opacity={0.22} />
-                <path d={edgeToward(elbowN, wristN, 52, 38, 0, -1)} {...RIM} />
-                <Hand u={liftU} v={liftV} near />
-              </>
-            ) : (
-              // walking: the arm hangs and swings, the rolled proclamation in his hand
-              <g transform={`rotate(${swing} 846 548)`}>
-                <path d={`M ${P([[818, 540], [876, 540], [884, 760], [870, 900], [828, 900], [814, 760]])} Z`} fill={C.navy2} />
-                <path d="M 818 540 L 814 760 L 828 900" {...RIM} opacity={0.8} />
-                <path d={`M ${P([[826, 892], [872, 892], [870, 914], [828, 914]])} Z`} fill={C.navy} />
-                <g transform="rotate(-6 830 927)">
-                  <rect x={738} y={914} width={188} height={27} rx={5} fill="#ddd3bd" />
-                  <rect x={740} y={915} width={184} height={8} rx={4} fill="#f6efdf" opacity={0.7} />
-                  <ellipse cx={740} cy={927.5} rx={7} ry={13.5} fill="#b3a88f" />
-                  <ellipse cx={740} cy={927.5} rx={3} ry={6} fill="#7d735e" />
-                  <rect x={800} y={912} width={13} height={31} fill={C.goldLo} />
-                  <path d="M 742 914 L 926 914" {...RIM} opacity={0.6} />
-                </g>
-                <path d="M 826 908 C 820 930 832 958 852 960 C 874 962 884 936 876 910 Z" fill="#3b2721" />
-                <path d="M 826 908 C 820 930 832 958 852 960" {...RIM} strokeWidth={1.6} />
-              </g>
-            )}
-            <g transform={`translate(0 ${-breath})`}>
-              {/* neck and collar */}
-              <path d={`M ${P([[778, 466], [790, 502], [866, 500], [858, 462]])} Z`} fill="#2a1f1b" />
-              <path d={`M ${P([[770, 492], [800, 502], [870, 500], [880, 488], [866, 512], [790, 516]])} Z`} fill={C.navy2} />
-              {/* head in profile, facing left */}
-              <path d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470], [800, 478], [848, 470], [888, 432], [892, 376]])} Z`} fill="#3b2a22" />
-              <path d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470]])}`} {...RIM} />
-              {/* songkok */}
-              <path d={`M ${P([[770, 282], [886, 278], [892, 372], [768, 376]])} Z`} fill={C.ink} />
-              <path d={`M ${P([[768, 376], [770, 282], [886, 278]])}`} {...RIM} />
-            </g>
-          </g>
+          <Body
+            dx={dx}
+            dy={dy}
+            lean={lean}
+            hemFront={hemFront}
+            hemBack={hemBack}
+            breath={breath}
+            swing={swing}
+            // at the lectern, the far arm: its hand on the board just beyond the near one, the forearm going behind him
+            behind={
+              desk ? (
+                <>
+                  <path d={band(wristF, [wristF[0] + 90, wristF[1] + 14], 34, 42)} fill="#0a1222" />
+                  <Hand u={farU + liftU} v={farV + liftV} near={false} />
+                </>
+              ) : null
+            }
+            // the near arm: upper arm from the shoulder, the elbow back, the forearm forward to the hand on the board
+            front={
+              desk ? (
+                <>
+                  <path d={band(sh, elbowN, 60, 52)} fill="#131d36" />
+                  <circle cx={elbowN[0]} cy={elbowN[1]} r={26} fill="#131d36" />
+                  <path d={band(elbowN, wristN, 52, 38)} fill="#1c2a49" />
+                  <path d={band(wristN, toward(wristN, elbowN, 16), 40, 43)} fill="#0d1628" />
+                  <path d={edgeToward(sh, elbowN, 60, 52, -1, 0)} {...RIM} opacity={0.22} />
+                  <path d={edgeToward(elbowN, wristN, 52, 38, 0, -1)} {...RIM} />
+                  <Hand u={liftU} v={liftV} near />
+                </>
+              ) : undefined
+            }
+          />
         ) : null}
       </g>
       {/* light: a cone from the tower onto the lectern (it waits there on day 0), another following him */}

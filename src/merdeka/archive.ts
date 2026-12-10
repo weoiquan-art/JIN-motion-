@@ -17,6 +17,10 @@
 //    clause as a quotation of the proclamation, not as a word-by-word subtitle.
 // Third version: nothing of the archive is heard before the cut into the real film (JIN: his
 // voice is the climax and must not be heard early), and its sound is never the narrator's.
+// Fourth version (2026-12-10), as the second: he speaks the moment the film cuts in. His reading
+// in two pieces: A from the pause before his first word, cut in the pause after the first phrase;
+// B from the pause before the third phrase, unbroken to the end of the seventh answer (the second
+// phrase, 53.20–56.86, is left out, 3.85 s).
 // No React here: the mix and the self-check (Node) import it.
 
 export const ARCHIVE = {
@@ -35,10 +39,14 @@ export const ARCHIVE = {
   field: { from: 45.0, to: 48.44 },
   /** Front shot of the dais, him at the lectern in the middle (48.44–54.28). */
   front: { from: 48.44, to: 54.28 },
-  /** The archive's sound comes in here: after the narrator (out by 46.35), before his first word. */
-  soundFrom: 46.5,
+  /** The narrator is out by 46.35 s: nothing of the archive's sound may start before this. */
+  narratorOut: 46.4,
   /** His reading: four phrases, the last one the proclamation's closing line. */
   voice: 47.35,
+  /** His reading, piece A: from the pause before his first word to the pause after "… berdaulat". */
+  readA: { from: 47.2, voice: 47.35, voiceEnd: 52.65, to: 53.1 },
+  /** Piece B runs on unbroken from here (the pause before 57.59) to the end of the seventh answer. */
+  readB: { from: 56.95, voice: 57.59 },
   phrases: [
     [47.35, 52.65],
     [53.2, 56.86],

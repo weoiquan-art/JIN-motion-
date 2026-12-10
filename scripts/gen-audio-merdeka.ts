@@ -1,29 +1,33 @@
 // Mixes the Merdeka soundtrack into public/audio/merdeka.wav (not committed: a commercial
-// song and archive sound). Third version (2026-12-05 night):
-//   · the song (public/merdeka/song.mp3, JIN's "remotion歌") uncut from its first beat, +17 dB
-//     (the file is a quiet rip, −33 LUFS); low-passed and turned up and down as
-//     src/merdeka/timeline.ts MUSIC.filter says (two biquads, 24 dB/octave; dry when open):
-//     muffled under the question, opening on the answer, whole from the first drop; muffled
-//     under his reading, opening up shout by shout, silent from beat 252, whole on the drop;
-//     ducked under each of his shouts (DUCK);
-//   · the archive's own sound (public/merdeka/archive.mp4) in one piece, first heard after the
-//     cut into the real film (JIN: his voice must not be heard before it): from the near silence
-//     before his first word, through his reading, the cheer and the seven "Merdeka!" exactly as
-//     recorded, to the seventh answer, which lands on the drop and fades under it;
+// song and archive sound). Fourth version (2026-12-10):
+//   · the song (public/merdeka/song.mp3, JIN's "remotion歌") from its first beat, +17 dB (the
+//     file is a quiet rip, −33 LUFS), with one splice: from film beat 156 it plays 8 bars further
+//     on (beat.ts JUMP; on the bar line, a 6 ms crossfade, under his reading where the song is
+//     muffled); low-passed and turned up and down as src/merdeka/timeline.ts MUSIC.filter says
+//     (two biquads, 24 dB/octave; dry when open): muffled under the question, opening on the
+//     answer, whole from the first drop to the cut; muffled under his reading, opening up shout by
+//     shout, silent from beat 220, whole on the drop; ducked under each of his shouts (DUCK);
+//   · the archive's own sound (public/merdeka/archive.mp4) in two pieces, as in the second
+//     version: piece A from the cut into the real film (his first word 0.15 s after it; nothing
+//     of the archive before the cut), piece B from the pause before his third phrase, unbroken
+//     through his reading, the cheer and the seven "Merdeka!" exactly as recorded, to the
+//     seventh answer, which lands on the drop and fades under it (A → B: 0.2 s of room tone
+//     crossfaded inside a pause);
 //   · the build, made here: a snare roll on the song's grid (eighths, sixteenths, thirty-
-//     seconds over beats 240–252) and a rising band of noise, both ducked under his shouts;
-//     soft footsteps on the walk's beats and a soft touch when his hands come to the lectern;
+//     seconds over beats 216–220) and a rising band of noise, both ducked under his shouts;
+//     soft footsteps on the walk onto the stage and a soft touch when his hands come to the
+//     lectern (none while he walks through his life: the song carries that);
 //   · effects from JIN's bank (public/postcode/bank/sfx), each placed so its attack
-//     (scripts/postcode/onset.ts) is on the exact beat;
+//     (scripts/postcode/onset.ts) is on the exact beat (or the frame the picture changes on);
 // then −14 LUFS with ffmpeg's loudnorm (linear; a limiter first if the peaks need it).
 // Stems (music, archive, build, sfx) and hits.json go to public/merdeka/stems/ for the self-check.
 //   npm run audio:merdeka
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { SAMPLE_RATE as SR, sampleAt, tOf } from "../src/merdeka/beat.ts";
+import { at, beatNow, JUMP, SAMPLE_RATE as SR, sampleAt, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
-import { ARCHIVE_AUDIO, B, BUILD, DUCK, DURATION, MUSIC, ROAR_FADE, SHOUT_T, STEPS } from "../src/merdeka/timeline.ts";
+import { ARCHIVE_AUDIO, B, BUILD, CARDS, DUCK, DURATION, MUSIC, ROAR_FADE, SHOUT_T, STEPS, yearAt } from "../src/merdeka/timeline.ts";
 import { mainAttack } from "./postcode/onset.ts";
 
 const FPS = 30;
@@ -102,12 +106,22 @@ const SONG_GAIN = db(17);
 const song = load(`public/${MUSIC.file}`);
 const music = bus();
 {
+  // film sample d plays song sample s0 + d, and from the jump s0 + d + skip; the two are
+  // crossfaded (equal power) over the 6 ms ending 2 ms before the beat, so the kick on the
+  // other side of the splice comes whole
   const s0 = sampleAt(MUSIC.songFrom);
+  const skip = sampleAt(tOf(JUMP.by));
+  const xf = Math.round(0.006 * SR);
+  const x0 = sampleAt(tOf(JUMP.at) - 0.008);
   for (let d = 0; d < N; d++) {
-    const s = s0 + d;
-    if (s >= song[0].length) break;
-    music[0][d] = song[0][s] * SONG_GAIN;
-    music[1][d] = song[1][s] * SONG_GAIN;
+    const u = Math.min(1, Math.max(0, (d - x0) / xf));
+    const wa = Math.cos((Math.PI / 2) * u);
+    const wb = Math.sin((Math.PI / 2) * u);
+    for (let ch = 0; ch < 2; ch++) {
+      const a = wa > 0 ? (song[ch][s0 + d] ?? 0) : 0;
+      const b = wb > 0 ? (song[ch][s0 + d + skip] ?? 0) : 0;
+      music[ch][d] = (a * wa + b * wb) * SONG_GAIN;
+    }
   }
 }
 const keyAt = (t: number) => {
@@ -168,7 +182,7 @@ for (const p of ARCHIVE_AUDIO) {
     let w = 1;
     if (i < fi) w = Math.sin((Math.PI / 2) * (i / fi));
     if (i >= len - fo) w = Math.min(w, Math.cos((Math.PI / 2) * ((i - (len - fo)) / fo)));
-    if (p.id === "archive") {
+    if (p.id === "readB") {
       const t = d / SR;
       if (t > ROAR_FADE.from) w *= Math.max(0, 1 - (t - ROAR_FADE.from) / (ROAR_FADE.to - ROAR_FADE.from)) ** 1.5;
     }
@@ -321,20 +335,31 @@ const place = (name: string, t: number, dur: number, gain: number) => {
 };
 // the hook's answer
 hit("cutaway_sub_hit_02", tOf(B.answer), 0.32);
-// the promise: the line out of Melaka, the date it reaches, the 558 days, the dive into the road
-hit("map_line_whoosh_02", tOf(B.promise), 0.16);
-hit("tech_glass_pop_02", tOf(B.target), 0.2);
-hit("tech_glass_pop_03", tOf(B.span), 0.18);
-hit("map_line_whoosh_01", tOf(B.dive), 0.18, 0.5);
-// the road: the counter's ticks over its two rolls, a pop on each milestone, a pop on each of the last nine days
-for (const b of [B.road, B.m2, B.m3]) hit("tech_glass_pop_01", tOf(b), 0.22);
-for (const [from, to] of [[B.roll1, B.m2], [B.roll2, B.m3]]) place("data_counter_tick_01", tOf(from), tOf(to) - tOf(from), 0.34);
-for (let b = B.last10; b < B.day0; b++) hit(["tech_glass_pop_01", "tech_glass_pop_02", "tech_glass_pop_03"][b % 3], tOf(b), 0.12 + 0.015 * (b - B.last10));
-// day 0, the arrival at the lectern, the cut into the real film, its stadium on the second drop
+// his life: a tick on every turn of the year counter (on the frame the picture turns it), a glass
+// pop as each card lands, a whoosh where the camera moves on (finding him, London, out of the
+// war, the treaty), low hits where he stops (the war, the occupation's silent bar, the failed talks)
+{
+  let last = yearAt(beatNow(at(B.life)));
+  for (let f = at(B.life) + 1; f < at(B.days); f++) {
+    const y = yearAt(beatNow(f));
+    if (y !== last) hit("data_counter_tick_01", f / FPS, 0.16, 0.06);
+    last = y;
+  }
+}
+const POPS = ["tech_glass_pop_01", "tech_glass_pop_02", "tech_glass_pop_03"];
+CARDS.forEach((b, k) => hit(POPS[k % 3], tOf(b), 0.2));
+for (const b of [B.find, B.london, B.bar, B.treaty]) hit("map_line_whoosh_02", tOf(b), 0.13);
+hit("cutaway_sub_hit_02", tOf(B.war), 0.22);
+hit("cutaway_sub_hit_03", tOf(B.occupied), 0.26);
+hit("cutaway_sub_hit_02", tOf(B.baling), 0.18);
+// the counter turns to days: 558, the ticks through the roll, a pop on each of the last three
+hit("tech_glass_pop_03", tOf(B.days), 0.2);
+place("data_counter_tick_01", tOf(B.roll), tOf(B.tick) - tOf(B.roll), 0.34);
+for (let b = B.tick; b < B.day0; b++) hit(POPS[b % 3], tOf(b), 0.16 + 0.03 * (b - B.tick));
+// day 0, the arrival at the lectern, the cut into the real film (he speaks)
 hit("cutaway_sub_hit_03", tOf(B.day0), 0.3);
 hit("map_line_whoosh_02", tOf(B.arrive), 0.16);
 hit("cutaway_sub_hit_03", tOf(B.match), 0.3);
-hit("cutaway_sub_hit_02", tOf(B.stadium), 0.22);
 // the final drop and the title
 hit("cutaway_sub_hit_01", tOf(B.drop), 0.5);
 hit("map_line_whoosh_01", tOf(B.title), 0.2, 0.5);

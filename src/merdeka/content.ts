@@ -3,6 +3,7 @@
 // { en, zh, ms }: English large, then Chinese, then Malay.
 // Third version: the same facts as the second, spread over the song's first 73 seconds so each
 // card can be read (JIN: "字还没看清读懂就切走了").
+// Fourth version: the lead-in tells his life instead of the stadium being built.
 // No imports: the font script reads it. Sources for each fact are in
 // docs/cases/2026-12-05-merdeka-moment/case.md. After editing: npm run fonts:merdeka
 
@@ -18,24 +19,25 @@ export const TEXT = {
   word: "MERDEKA",
   syllables: ["MER", "DE", "KA!"],
   meaning: { en: "= independence", zh: "独立" },
-  // the promise: 20 Feb 1956 → 31 Aug 1957 on a line
-  promise: {
-    date: "20 February 1956",
-    place: "MELAKA",
-    en: ["Tunku Abdul Rahman announces", "the date of independence"],
-    zh: "东姑阿都拉曼在马六甲宣布独立日期",
-    ms: "Tunku Abdul Rahman mengumumkan tarikh kemerdekaan di Melaka",
-  },
-  target: { date: "31 August 1957", en: "Independence Day", zh: "独立日", ms: "Hari Kemerdekaan" },
-  span: { en: "558 days to go", zh: "还有 558 天", ms: "558 hari lagi" } as Line,
-  years: ["1956", "1957"],
-  ends: ["20.02.1956", "31.08.1957"],
-  // the countdown on the road
+  // his life (fourth version, Life.tsx, beats 24–108): one card at a time under the year, in
+  // the order of timeline.ts CARDS. JIN: the lead-in is about what he went through and what held
+  // him back, the man and his times. The war card's second line (and the second part of its
+  // Chinese and Malay) comes four beats later, with the occupation.
+  life: [
+    { en: ["Alor Setar, Kedah.", "A sultan's seventh son,", "one of 45 children."], zh: "吉打亚罗士打。苏丹的第七个儿子，45 个孩子之一。", ms: "Alor Setar, Kedah. Putera ketujuh sultan, seorang daripada 45 orang anak baginda." },
+    { en: ["Cambridge: a degree —", "but not yet a lawyer."], zh: "剑桥毕业，但还不是律师。", ms: "Cambridge: berijazah, tetapi belum menjadi peguam." },
+    { en: ["Home to Kedah:", "a district officer."], zh: "回到吉打，当县长。", ms: "Pulang ke Kedah sebagai Pegawai Daerah." },
+    { en: ["London again,", "to qualify for the Bar —"], zh: "再去伦敦，要考律师资格——", ms: "Ke London sekali lagi untuk menjadi peguam —" },
+    // the second line comes with the occupation (beat 72), the counter on 1941, rolling on to 1945
+    { en: ["War calls him home.", "Japan occupies Malaya."], zh: ["战争把他召回家。", "日本占领马来亚。"], ms: ["Perang memanggilnya pulang.", "Jepun menduduki Tanah Melayu."] },
+    { en: ["A lawyer at last —", "24 years after Cambridge."], zh: "终于当上律师，离剑桥毕业已经 24 年。", ms: "Akhirnya menjadi peguam — 24 tahun selepas Cambridge." },
+    { en: ["Reluctantly,", "he agrees to lead UMNO."], zh: "他本不想当，被劝了很久，才答应领导巫统。", ms: "Dengan berat hati, beliau bersetuju memimpin UMNO." },
+    { en: ["Malays, Chinese, Indians:", "one Alliance — 51 of 52 seats."], zh: "马来人、华人、印度人结成一个联盟，52 席赢下 51 席。", ms: "Melayu, Cina, India: satu Perikatan — 51 daripada 52 kerusi." },
+    { en: ["Peace talks fail.", "The jungle war goes on."], zh: "和谈失败，丛林战还在打。", ms: "Rundingan damai gagal. Perang di hutan berterusan." },
+    { en: ["A treaty in London.", "In Melaka, he names the day."], zh: "在伦敦签约；在马六甲，他宣布独立的日子。", ms: "Perjanjian di London. Di Melaka, beliau mengumumkan tarikhnya." },
+  ] as { en: string[]; zh: string | string[]; ms: string | string[] }[],
+  // the counter after the treaty: the days to 31 August 1957
   days: { en: "DAYS TO GO", one: "DAY TO GO", zh: "天", ms: "HARI LAGI" },
-  milestones: [
-    { date: "25.09.1956", en: "Work begins on Stadium Merdeka", zh: "默迪卡体育场动工", ms: "Pembinaan Stadium Merdeka bermula" },
-    { date: "21.08.1957", en: "The stadium is finished", zh: "体育场完工", ms: "Stadium Merdeka siap dibina" },
-  ],
   theDate: { en: "31 August 1957", zh: "1957 年 8 月 31 日", ms: "31 Ogos 1957" } as Line,
   venue: { en: "Stadium Merdeka, Kuala Lumpur", zh: "吉隆坡 · 默迪卡体育场", ms: "" } as Line,
   crowd: { en: "More than 20,000 people,", zh: "两万多人，在等一个词", ms: "Lebih 20,000 orang menanti satu perkataan" } as Line,
