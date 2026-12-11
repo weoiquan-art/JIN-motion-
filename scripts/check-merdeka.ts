@@ -1,24 +1,27 @@
-// Self-check for the Merdeka film (fourth version):
+// Self-check for the Merdeka film (fifth version):
 //   npm run check:merdeka                     → out/merdeka.mp4
 //   npm run check:merdeka -- public/audio/merdeka.wav   (sound only)
 //  [1] loudness and true peak (−14 LUFS, ≤ −1.5 dBTP)
-//  [2] the song's beat in the film (the song is cut once, 8 bars at film beat 156, under his
-//      reading; checked where it plays in full: beats 44–150 and after the last drop)
-//  [3] the two drops: beat 44 (his first step) and 224 (the last one)
+//  [2] the song's beat in the film, where the song plays open (1920 to the night of 8 December
+//      1941, the election, 1956 to the cut, after the last drop), and the song's hit on each
+//      splice (beat.ts SPLICES) that falls where it plays open; the others are under a low-pass
+//      and are listed as not measurable
+//  [3] the two drops: beat 52 (the ship) and 632 (the crescent)
 //  [4] the archive where the timeline puts it: nothing of it before the cut into the real film
 //      (JIN: his voice must not be heard early), his first word 0.15 s after the cut (piece A),
 //      then piece B: his third phrase, his last line, the cheer and the seven "Merdeka!" exactly
 //      where 1957 put them (unbroken; how far each shout is from a beat)
 //  [5] his voice over the music and the build (voice band 800 Hz–3 kHz)
-//  [6] the build: the music and the build louder bar by bar, then silent from beat 220
+//  [6] the build: the music and the build louder bar by bar, then silent from beat 628
 //  [7] picture: each planned cut, each shout's punch and the drop show on their frames
+//  [8] the sounds of his life (made in the mix script or CC0) against the music under them
 // Stems from `npm run audio:merdeka` (public/merdeka/stems/, not committed).
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { FPS, P, SAMPLE_RATE as SR, tOf } from "../src/merdeka/beat.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { FPS, P, SAMPLE_RATE as SR, SPLICES, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
-import { B, CUES, DUCK, DURATION, filmOf, SHOUT_BEAT, SHOUT_T } from "../src/merdeka/timeline.ts";
+import { B, CUES, DUCK, DURATION, filmOf, MUSIC, SHOUT_BEAT, SHOUT_T } from "../src/merdeka/timeline.ts";
 import { onsetRatio } from "./postcode/onset.ts";
 
 const file = process.argv[2] ?? "out/merdeka.mp4";
@@ -131,9 +134,21 @@ console.log("\n[1] 响度 / Loudness");
   if (!(tp <= -1.5)) fail(`true peak ${fmt(tp)}`);
 }
 
+// the song's low-pass cutoff at a film time (as the mix script interpolates MUSIC.filter)
+const cutoffAt = (t: number) => {
+  const K = MUSIC.filter;
+  if (t <= K[0].t) return K[0].hz;
+  for (let i = 1; i < K.length; i++) if (t <= K[i].t) return Math.exp(Math.log(K[i - 1].hz) + (Math.log(K[i].hz) - Math.log(K[i - 1].hz)) * ((t - K[i - 1].t) / Math.max(1e-9, K[i].t - K[i - 1].t)));
+  return K[K.length - 1].hz;
+};
 const musicRatio = onsetRatio(music, SR);
-console.log("\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (60/124 s; one 8-bar splice at beat 156)");
-for (const [name, b0, b1] of [["his life to the walk", B.road, B.match - 2], ["after the last drop", B.drop, B.end - 4]] as const) {
+console.log("\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (60/124 s), where it plays open");
+for (const [name, b0, b1] of [
+  ["1920 to 8 Dec 1941", B.ship, B.quiet1 - 1],
+  ["the election", B.seats, B.quiet2 - 1],
+  ["1956 to the cut", B.liner, B.match - 2],
+  ["after the last drop", B.drop, B.end - 4],
+] as const) {
   const offs: number[] = [];
   for (let b = b0; b < b1; b += 0.5) {
     const a = attackNear(musicRatio, tOf(b) * 1000, 30);
@@ -142,12 +157,25 @@ for (const [name, b0, b1] of [["his life to the walk", B.road, B.match - 2], ["a
   }
   offs.sort((p, q) => p - q);
   const med = offs[Math.floor(offs.length / 2)];
-  console.log(`  ${name}: ${offs.length} attacks, median ${sgn(med)} ms, 10–90 % ${sgn(offs[Math.floor(offs.length * 0.1)])} … ${sgn(offs[Math.floor(offs.length * 0.9)])} ms`);
+  console.log(`  ${name.padEnd(20)} beats ${b0}–${b1}: ${offs.length} attacks, median ${sgn(med)} ms, 10–90 % ${sgn(offs[Math.floor(offs.length * 0.1)])} … ${sgn(offs[Math.floor(offs.length * 0.9)])} ms`);
   if (!(Math.abs(med) <= 8)) fail(`song off the film's beat ${name}`);
+}
+console.log("  splices (the song's hit on the bar line after each; a 6 ms crossfade ends 2 ms before it):");
+for (const b of SPLICES) {
+  const t = tOf(b);
+  const hz = cutoffAt(t);
+  const mmss = `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+  if (hz < 18000) {
+    console.log(`    beat ${String(b).padStart(3)}  ${t.toFixed(2).padStart(6)} s (${mmss})  under a ${Math.round(hz)} Hz low-pass: not measurable`);
+    continue;
+  }
+  const a = attackNear(musicRatio, t * 1000, 30);
+  console.log(`    beat ${String(b).padStart(3)}  ${t.toFixed(2).padStart(6)} s (${mmss})  hit ${sgn(a.ms - t * 1000)} ms (${fmt(a.db)} dB)`);
+  if (Math.abs(a.ms - t * 1000) > 10 || a.db < 8) fail(`splice at beat ${b}: no hit on the bar line`);
 }
 
 console.log("\n[3] Drop / The two drops");
-for (const b of [B.road, B.drop]) {
+for (const b of [B.ship, B.drop]) {
   const a = attackNear(musicRatio, tOf(b) * 1000, 40);
   console.log(`  beat ${b} at ${fmt(tOf(b), 3)} s: the song's hit ${sgn(a.ms - tOf(b) * 1000)} ms (${fmt(a.db)} dB)`);
   if (Math.abs(a.ms - tOf(b) * 1000) > 10) fail(`drop on beat ${b} off by ${fmt(a.ms - tOf(b) * 1000)} ms`);
@@ -239,8 +267,8 @@ console.log("\n[6] 蓄力 / The build: music + build per bar (outside the ducks)
 
 if (video) {
   console.log("\n[7] 画面 / Each cut, each shout's punch and the drop on its frame");
-  const W = 270;
-  const H = 480;
+  const W = 180; // 9,489 frames at 270×480 would be 1.2 GB of raw pixels, over the 1 GiB buffer
+  const H = 320;
   const frames = run("ffmpeg", ["-v", "error", "-i", file, "-map", "0:v:0", "-vf", `scale=${W}:${H}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
   const count = Math.floor(frames.length / (W * H));
   const diff = new Float32Array(count);
@@ -261,6 +289,17 @@ if (video) {
     console.log(`  beat ${fmt(c.beat, 2).padStart(6)}  frame ${String(c.frame).padStart(4)} (${sgn(ms, 0)} ms)  seen ${Number.isFinite(bk) ? sgn(bk - c.frame, 0) + " 帧" : "—"}  Δ${fmt(bv)}  ${c.what}`);
     if (!(Math.abs(bk - c.frame) <= 1)) fail(`"${c.what}" not seen on its frame`);
   }
+}
+console.log("\n[8] 生平段的声音 / The sounds of his life against the music under them (RMS over each sound's span)");
+{
+  const sfx = decode(`${dir}/sfx.wav`);
+  const life = (JSON.parse(readFileSync(`${dir}/hits.json`, "utf-8")) as { life: { name: string; t: number; dur: number; rel: number }[] }).life;
+  for (const e of life) {
+    const a = Math.max(0, e.t);
+    const d = rmsDb(sfx, a, a + e.dur) - rmsDb(music, a, a + e.dur);
+    console.log(`  beat ${fmt(a / P, 1).padStart(5)}  ${sgn(d)} dB  ${e.name}`);
+  }
+  console.log("  (a sound above the music, or within a few dB of it in its own band, should be heard; nobody has listened)");
 }
 console.log(problems ? `\n${problems} 个问题。` : "\n全部通过。");
 process.exitCode = problems ? 1 : 0;

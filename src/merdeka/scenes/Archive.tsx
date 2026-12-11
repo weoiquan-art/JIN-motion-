@@ -3,6 +3,7 @@ import { OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion"
 import { clamp, easeIn, inv, lerp, pop, whip } from "../../postcode/anim.ts";
 import { ARCHIVE } from "../archive.ts";
 import { at, fOf, FPS } from "../beat.ts";
+import { CapLines, mainOf, useLang } from "../captions";
 import { TEXT } from "../content.ts";
 import { Land, Serif } from "../parts";
 import { C, WIN, WIN_H } from "../style.ts";
@@ -86,21 +87,6 @@ export const ArchiveWindow: React.FC = () => {
   );
 };
 
-const Trio: React.FC<{ en: React.ReactNode; zh: string; ms: React.ReactNode; enSize?: number }> = ({ en, zh, ms, enSize = 44 }) => (
-  <>
-    <Serif size={enSize} weight={800} style={{ whiteSpace: "normal", lineHeight: 1.22 }}>
-      {en}
-    </Serif>
-    <Serif size={32} weight={700} color={C.sub} style={{ marginTop: 14, whiteSpace: "normal" }}>
-      {zh}
-    </Serif>
-    <Serif size={26} weight={600} color={C.faint} style={{ marginTop: 10, whiteSpace: "normal", lineHeight: 1.35 }}>
-      {ms}
-    </Serif>
-  </>
-);
-const gold = (t: string) => <span style={{ color: C.goldHi, textShadow: "0 0 16px rgba(255,200,110,0.55)" }}>{t}</span>;
-
 export const ArchiveHud: React.FC = () => {
   const s = useCurrentFrame();
   const k = shoutIndex(s);
@@ -110,7 +96,7 @@ export const ArchiveHud: React.FC = () => {
   const hud = pop(s - at(B.front), 6) * (1 - silent);
   const last = k === 6;
   const below = WIN.y + WIN_H;
-  const q = TEXT.proclamation;
+  const lang = useLang();
   return (
     <>
       {/* date and place, top left */}
@@ -131,40 +117,15 @@ export const ArchiveHud: React.FC = () => {
         </Serif>
       </div>
       {/* the clause he is reading (a quotation of the proclamation), from his first words */}
-      <Land s={s} from={at(B.quote)} to={at(B.lastLine) - 7} x={540} y={below + 50}>
+      <Land s={s} from={at(B.quote)} to={at(B.lastLine) - 7} x={540} y={below + 60}>
         <div style={{ width: 960 }}>
-          <Serif size={22} weight={700} spacing={5} gold>
-            {q.label.en}
-          </Serif>
-          <Serif size={20} weight={600} spacing={2} color={C.faint} style={{ marginTop: 6, marginBottom: 18 }}>
-            {q.label.zh} · {q.label.ms}
-          </Serif>
-          <Trio
-            enSize={42}
-            en={
-              <>
-                {q.en[0]}
-                <br />
-                {q.en[1]}
-                {gold(q.en[2])}
-                {q.en[3]}
-              </>
-            }
-            zh={q.zh}
-            ms={
-              <>
-                {q.ms[0]}
-                {gold(q.ms[1])}
-                {q.ms[2]}
-              </>
-            }
-          />
+          <CapLines cap={TEXT.proclamation} big={52} small={32} />
         </div>
       </Land>
       {/* his last line */}
       <Land s={s} from={at(B.lastLine)} to={SHOUT_FRAME[0] - 7} x={540} y={below + 70}>
         <div style={{ width: 960 }}>
-          <Trio en={TEXT.lastLine.en} zh={TEXT.lastLine.zh} ms={TEXT.lastLine.ms} />
+          <CapLines cap={TEXT.lastLine} big={52} small={32} />
         </div>
       </Land>
       {/* the counter: MERDEKA, k / 7, seven marks */}
@@ -194,11 +155,11 @@ export const ArchiveHud: React.FC = () => {
           </div>
           {k < 3 ? (
             <div style={{ marginTop: 18, opacity: pop(s - SHOUT_FRAME[0], 6) * (1 - inv(SHOUT_FRAME[3] - 6, SHOUT_FRAME[3], s)), display: "flex", justifyContent: "center", alignItems: "baseline", gap: 16 }}>
-              <Serif size={30} weight={600} color={C.sub}>
-                Merdeka {TEXT.meaning.en}
+              <Serif size={44} weight={800} gold>
+                {mainOf(TEXT.meaning, lang)}
               </Serif>
-              <Serif size={28} weight={700} gold>
-                {TEXT.meaning.zh}
+              <Serif size={30} weight={600} color={C.sub}>
+                {TEXT.meaning.en}
               </Serif>
             </div>
           ) : null}

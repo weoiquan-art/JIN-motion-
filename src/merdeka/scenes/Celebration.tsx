@@ -2,6 +2,7 @@ import React from "react";
 import { useCurrentFrame } from "remotion";
 import { clamp, easeInOut, hash, inv, lerp, pop, whip } from "../../postcode/anim.ts";
 import { at, beatNow } from "../beat.ts";
+import { CapLines } from "../captions";
 import { TEXT } from "../content.ts";
 import { Dust, Land, Serif } from "../parts";
 import { C } from "../style.ts";
@@ -155,58 +156,22 @@ export const Celebration: React.FC = () => {
         </Serif>
       </Land>
       <Land s={s} from={at(B.dropDate)} x={540} y={1160}>
-        <Serif size={46} weight={800} spacing={2}>
-          {TEXT.theDate.en}
-        </Serif>
-        <Serif size={28} weight={600} color={C.sub} style={{ marginTop: 8 }}>
-          {TEXT.theDate.zh} · {TEXT.theDate.ms}
-        </Serif>
+        <CapLines cap={TEXT.dropDate} big={60} small={34} gap={10} />
       </Land>
       {/* the title above the emblem: the hook's question, answered */}
       <Land s={s} from={at(B.title)} x={540} y={200} rise={40} scaleFrom={1.12}>
-        <Serif size={50} gold weight={900}>
-          {TEXT.title.en}
-        </Serif>
-        <Serif size={40} weight={800} style={{ marginTop: 18 }}>
-          {TEXT.title.zh}
-        </Serif>
-        <Serif size={30} weight={600} color={C.sub} style={{ marginTop: 12 }}>
-          {TEXT.title.ms}
-        </Serif>
+        <CapLines cap={TEXT.title} big={72} small={38} gold />
       </Land>
       {/* while the points light up: what the eleven points are */}
       <Land s={s} from={at(B.drop + 4)} to={at(B.final) - 7} x={540} y={1300}>
-        <Serif size={38} weight={800} style={{ lineHeight: 1.2 }}>
-          {TEXT.star.en[0]}
-          <br />
-          {TEXT.star.en[1]}
-        </Serif>
-        <Serif size={28} weight={700} color={C.sub} style={{ marginTop: 12 }}>
-          {TEXT.star.zh}
-        </Serif>
-        <Serif size={24} weight={600} gold style={{ marginTop: 8 }}>
-          {TEXT.star.ms}
-        </Serif>
+        <CapLines cap={TEXT.star} big={54} small={32} />
       </Land>
       {/* that day */}
       <Land s={s} from={at(B.final)} x={540} y={1300}>
-        <Serif size={44} weight={800}>
-          {TEXT.final.en}
-        </Serif>
-        <Serif size={38} weight={700} color={C.sub} style={{ marginTop: 14 }}>
-          {TEXT.final.zh}
-        </Serif>
-        <Serif size={30} weight={600} gold style={{ marginTop: 10 }}>
-          {TEXT.final.ms}
-        </Serif>
+        <CapLines cap={TEXT.final} big={60} small={36} />
       </Land>
       <Land s={s} from={at(B.who)} x={540} y={1560}>
-        <Serif size={38} weight={800}>
-          {TEXT.name.en} · {TEXT.name.zh}
-        </Serif>
-        <Serif size={26} weight={600} color={C.sub} style={{ marginTop: 8 }}>
-          {TEXT.role.en} · {TEXT.role.zh} · {TEXT.role.ms}
-        </Serif>
+        <CapLines cap={TEXT.name} big={50} small={30} gap={10} />
       </Land>
       {/* credits */}
       <div style={{ position: "absolute", left: 40, right: 40, top: 1736, textAlign: "center", opacity: 0.95 * pop(s - at(B.credits), 10) }}>

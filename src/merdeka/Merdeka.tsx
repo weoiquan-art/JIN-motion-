@@ -3,28 +3,29 @@ import { AbsoluteFill, Html5Audio, staticFile, useCurrentFrame } from "remotion"
 import "./fonts";
 import { easeIn, easeInOut, inv, pop } from "../postcode/anim.ts";
 import { at, beatNow, isBar } from "./beat.ts";
-import { TEXT } from "./content.ts";
-import { Grain, Land, Serif, Vignette } from "./parts";
+import { CapLines, LangContext } from "./captions";
+import { type Lang, TEXT } from "./content.ts";
+import { Grain, Land, Vignette } from "./parts";
 import { ArchiveHud, ArchiveWindow, buildDark, lecternPush } from "./scenes/Archive";
 import { Celebration } from "./scenes/Celebration";
 import { Drawn, HEAD } from "./scenes/Drawn";
-import { Hook } from "./scenes/Hook";
 import { DayZero, Life } from "./scenes/Life";
 import { C } from "./style.ts";
 import { B } from "./timeline.ts";
 
-// 七声 Merdeka，第四版（2026-12-10）。JIN 看完第三版：前奏的节拍没问题，但前置的重点不该是体育馆，
-// 应该是国父的经历和局限；真实画面照第二版：画出来的人走到台前就变成真实，接着准备喊口号。
-// 问句钩子（只有字）→ 他一路走过来：1903 年到 1956 年，上方年份、下面一块字幕，画出来的他（剪影）
-// 一拍一步，战争和和谈失败时停步低头 → 天数 558 翻到 0，他走出画面 → 第 0 天，空讲台等着 → 他踩着
-// 同样的步子走上台，双手搭上讲台（名牌圈住他的头）→ 鼓点骤停的那一小节对位剪辑进真实影像，他的
-// 声音同时进来 → 宣读、七声原样 → 蓄力 → 第七声的回应上最后的大 Drop → 1957 年国旗的新月和
-// 11 角星。字幕英文为主，华文、马来文为辅。时间都在 timeline.ts；画面里的字在 content.ts。
+// 七声 Merdeka，第五版（2026-12-11）。JIN 看完第四版：0 天之后全部不变；开头改成童年（吉打，
+// 小时候的他望着窗外），不能出现 Merdeka、讲台、人群或独立；1903 到 1956 年的每个事件里他本人是
+// 画面中心，用第三视角看他亲身做事，字卡只作辅助；字幕语言做成参数（这次中文大字加英文小字，
+// 马来文以后做），每张字卡最多两行（一行中文、一行英文）。
+// 开头和他的一生（scenes/Life.tsx，一场一个事件，镜头在小节线上切；童年在 life/childhood.tsx）
+// → 马六甲的天数 558 翻到 0 → 第 0 天，空讲台等着 → 他走上台，双手搭上讲台（名牌圈住他的头）
+// → 鼓点骤停的那一小节对位剪辑进真实影像，他的声音同时进来 → 宣读、七声原样 → 蓄力 → 第七声
+// 的回应上最后的大 Drop → 1957 年国旗的新月和 11 角星。时间都在 timeline.ts；画面里的字在
+// content.ts；字幕语言是这个 composition 的 `lang` 参数（Root.tsx 默认 "zh"）。
 
-// short white flashes: the answer, his first step, day 0, the first step on the stage, the arrival, the cut, the drop
+// short white flashes: the first drop (the sea), day 0, the first step on the stage, the arrival, the cut, the drop
 const FLASHES: [number, number][] = [
-  [B.answer, 0.45],
-  [B.road, 0.3],
+  [B.ship, 0.3],
   [B.day0, 0.7],
   [B.walk, 0.3],
   [B.arrive, 0.2],
@@ -43,12 +44,12 @@ const Flash: React.FC = () => {
 };
 
 // A warm glow from the edges on every beat where the music drives the picture (downbeats brighter):
-// while he walks through his life (not while he stands in the war and after the failed talks),
-// and the ending.
+// from the sea to the night of the invasion, from the election result to Baling, from the liner
+// to day 0 (not under the war, the occupation or the failed talks), and the ending.
 const GLOW: [number, number, number][] = [
-  [B.road, B.war, 0.2],
-  [B.bar, B.baling, 0.2],
-  [B.treaty, B.day0, 0.22],
+  [B.ship, B.phone, 0.16],
+  [B.seats, B.school, 0.16],
+  [B.liner, B.day0, 0.18],
   [B.drop, B.end - 2, 0.3],
 ];
 const BeatGlow: React.FC = () => {
@@ -62,7 +63,7 @@ const BeatGlow: React.FC = () => {
   ) : null;
 };
 
-// Day 0 (beats 110–128): the date and the place at the top, the crowd at the bottom (screen space).
+// Day 0: the date and the place at the top, the crowd at the bottom (screen space).
 const StadiumText: React.FC = () => {
   const s = useCurrentFrame();
   const crowdTo = at(B.walk + 4);
@@ -72,33 +73,11 @@ const StadiumText: React.FC = () => {
   return (
     <>
       <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 560, opacity: plate, background: "radial-gradient(ellipse 62% 56% at 50% 50%, rgba(5,8,17,0.75), rgba(5,8,17,0) 100%)" }} />
-      <Land s={s} from={at(B.date)} to={at(B.walk) - 7} x={540} y={200}>
-        <Serif size={76} gold weight={900}>
-          {TEXT.theDate.en}
-        </Serif>
-        <Serif size={34} weight={700} style={{ marginTop: 12 }}>
-          {TEXT.venue.en}
-        </Serif>
-        <Serif size={28} weight={600} color={C.sub} style={{ marginTop: 10 }}>
-          {TEXT.theDate.zh} · {TEXT.venue.zh}
-        </Serif>
-        <Serif size={24} weight={600} color={C.faint} style={{ marginTop: 8 }}>
-          {TEXT.theDate.ms}
-        </Serif>
+      <Land s={s} from={at(B.date)} to={at(B.walk) - 7} x={540} y={220}>
+        <CapLines cap={TEXT.theDate} big={64} small={34} gold />
       </Land>
       <Land s={s} from={at(B.crowd)} to={crowdTo} x={540} y={1470}>
-        <Serif size={60} weight={800}>
-          {TEXT.crowd.en}
-        </Serif>
-        <Serif size={60} gold weight={900} style={{ marginTop: 4 }}>
-          {TEXT.crowd2}
-        </Serif>
-        <Serif size={34} weight={700} color={C.sub} style={{ marginTop: 16 }}>
-          {TEXT.crowd.zh}
-        </Serif>
-        <Serif size={26} weight={600} color={C.faint} style={{ marginTop: 10 }}>
-          {TEXT.crowd.ms}
-        </Serif>
+        <CapLines cap={TEXT.crowd} big={66} small={36} />
       </Land>
     </>
   );
@@ -153,21 +132,19 @@ const NameTag: React.FC = () => {
           textAlign: "right",
         }}
       >
-        <Serif size={52} gold weight={900}>
-          {TEXT.name.en}
-        </Serif>
-        <Serif size={30} weight={800} style={{ marginTop: 8 }}>
-          {TEXT.role.en}
-        </Serif>
-        <Serif size={24} weight={600} color={C.sub} style={{ marginTop: 6 }}>
-          {TEXT.name.zh} · {TEXT.role.zh} · {TEXT.role.ms}
-        </Serif>
+        <CapLines cap={TEXT.name} big={60} small={32} gold width={1000} gap={10} align="right" />
       </div>
     </div>
   );
 };
 
-export const Merdeka: React.FC = () => {
+export const Merdeka: React.FC<{ lang: Lang }> = ({ lang }) => (
+  <LangContext.Provider value={lang}>
+    <Film />
+  </LangContext.Provider>
+);
+
+const Film: React.FC = () => {
   const s = useCurrentFrame();
   const inArchive = s >= at(B.match) && s < at(B.drop);
   return (
@@ -176,8 +153,7 @@ export const Merdeka: React.FC = () => {
         background: `radial-gradient(ellipse 90% 70% at 50% 42%, ${C.bgCenter}, ${C.bgEdge})`,
       }}
     >
-      {s < at(B.life) ? <Hook /> : null}
-      {s >= at(B.hookOut) && s < at(B.day0) ? <Life /> : null}
+      {s < at(B.day0) ? <Life /> : null}
       {s >= at(B.day0) && s < at(B.match) ? <Drawn /> : null}
       {inArchive ? <ArchiveWindow /> : null}
       {s >= at(B.drop) ? <Celebration /> : null}

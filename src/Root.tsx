@@ -59,6 +59,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="Merdeka"
         component={Merdeka}
+        defaultProps={{ lang: "zh" as const }}
         durationInFrames={MK_DURATION}
         fps={MK.FPS}
         width={MK.WIDTH}

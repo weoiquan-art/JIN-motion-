@@ -1,75 +1,42 @@
-// Merdeka 的时间表（第四版，2026-12-10）：片内第几拍发生什么、档案片的哪一段放在哪里、
+// Merdeka 的时间表（第五版，2026-12-11）：片内第几拍发生什么、档案片的哪一段放在哪里、
 // 歌的滤波和音量怎么走、蓄力怎么做。画面（Merdeka.tsx）、混音（scripts/gen-audio-merdeka.ts）、
 // 自检（scripts/check-merdeka.ts）共用这一份；只用 .ts 后缀的相对 import，不依赖 React。
 //
-// JIN 看完第三版：前奏的节拍没问题，但前置的重点不该是体育馆，应该是国父的经历和局限；后面的
-// 真实画面照第二版的概念：画出来的人走到台前就变成真实，接着就准备喊口号。
+// JIN 看完第四版：0 天之后全部不变；开头不能剧透（不出现 Merdeka、讲台、人群、独立），改成童年：
+// 吉打，小时候的他望着窗外；1903 到 1956 年的每个事件里他本人是画面中心，用第三视角看他亲身做事，
+// 字卡只作辅助。分镜表 JIN 确认过（案例记录第五版）。
 //
-// 结构（片内拍，124 BPM，一拍 0.484 s；片内第 0–155 拍 = 歌的第 0–155 拍，第 156 拍起跳过歌的
-// 8 小节，见 beat.ts）：
-//   0–22     钩子（同第三版）：问句四行；第 12、13、14 拍 MER · DE · KA! 一拍一个音节（只有字）
-//   24–108   他一路走过来（Life.tsx）：上方年份，下面一块字幕，镜头横着跟着画出来的他（剪影）
-//            24 1903 年亚罗士打（他还没出现）· 40–43 底鼓抽空，镜头找到他 · 44 第一次 Drop，
-//            第一步，剑桥 · 52 回吉打当县长 · 60 再去伦敦 · 68 战争（他停步、低头；72–75 底鼓抽空，
-//            日本占领）· 76 终于当上律师 · 82 勉强答应领导巫统 · 88 三族一个联盟，52 席赢 51 ·
-//            94 想结束丛林战的和谈失败（停步、低头）· 100 伦敦签约，马六甲宣布日子；第 102 拍年份
-//            换成天数 558，滚到 3，最后三拍一拍一天
-//   108      0 天（同第三版）：镜头从灯塔降到空讲台（第 110 拍日期，第 116 拍两万多人）
-//   124–140  他走向讲台，一步一拍（第 124 拍脚的特写，第 132 拍全景，第 140 拍并脚）
-//   141      双手搭上讲台斜板的右下端；第 142 拍名牌圈住他的头
-//   148–152  真实画面以外压暗
-//   152      鼓点骤停（歌的静音小节）：对位剪辑进真实侧面镜头，他的声音同时进来（宣读 A 段）
-//   153      宣言引文；第 156 拍歌从它的第 188 拍接回来，压闷；第 160 拍正面镜头（和 A 段同步）
-//   165      档案从这里起声画同步、一刀不剪（宣读 B 段；中间一句剪掉，3.85 s）；第 175 拍最后一句
-//   180      第一波欢呼
-//   185 192 198.5 204.3 210.4 216 221.3   七声 Merdeka 原样（不挪）
-//   208–220  蓄力：歌的低通一路打开、军鼓滚奏越来越密、上升噪声
-//   220      全部抽掉，只剩他的第七声
-//   224      第七声的回应 = 歌最后的大 Drop：一道光画出金色新月，之后 1957 年国旗的 11 角星
-//            一拍亮一个角（当年 11 个州）
-//   244      结束（118.9 秒）
+// 结构（片内拍，124 BPM，一拍 0.484 s；歌怎么拼长见 beat.ts SONG_BARS）：
+//   0–52     开头（Childhood.tsx）：暗屋里百叶窗透进几道光；第 8 拍他推开窗（歌从这拍进来，压闷）；
+//            第 20 拍侧面，下巴搁在手臂上看白鹭；第 32 拍过肩看窗外的稻田、椰树、白鹭，他伸手
+//            摸风（第 34 拍字幕）；第 48 拍底鼓抽空，镜头穿过窗口飞向地平线
+//   52–516   他的一生（Life.tsx，一场一个事件，镜头在小节线上切）：
+//            52 1920 年出海（第一次 Drop，汽笛）· 84 剑桥 · 116 瓜拉尼浪的沼泽 · 148 1938 年伦敦 ·
+//            180 1941 年 12 月 8 日夜（第 196 拍歌落进 I′、压闷，第 224 拍底鼓抽空）· 228 日据 ·
+//            276 1946–1949 年 · 308 1951 年 · 340 1955 年大选 · 388 华玲（第 404 拍压闷，
+//            第 432 拍底鼓抽空）· 436 1956 年伦敦 · 468 马六甲（第 504 拍“还有 558 天”，第 508 拍
+//            滚到 3，第 513–515 拍一拍一天）
+//   516–     0 天、走上讲台、切真片、七声、最后的大 Drop、结尾：和第四版完全一样，只是整体往后
+//            移了 408 拍（V4 + SHIFT）
 
 import { ARCHIVE } from "./archive.ts";
-import { ALL_TEXT_MK } from "./content.ts";
-import { at, FPS, frameAt, SONG_START, songTime, tOf } from "./beat.ts";
+import { ALL_TEXT_MK, TEXT } from "./content.ts";
+import { at, FPS, frameAt, tOf } from "./beat.ts";
 
-export const B = {
-  // 1 the hook
-  q1: 0, // the whole English question is up on frame 0 (the cover)
-  q2: 0,
-  qZh: 2,
-  qMs: 4,
-  answer: 12, // MER · DE · KA! on beats 12, 13, 14
-  gloss: 15,
-  hookOut: 22,
-  // 2 his life: the year at the top, one card at a time, he walks through it (Life.tsx)
-  life: 24, // 1903, Alor Setar: the place (he is not in it yet)
-  find: 40, // the song's kick drops out: the camera finds him
-  road: 44, // the first drop: his first step (the heel on the beat); Cambridge
-  kedah: 52,
-  london: 60,
-  war: 68, // he stops
-  occupied: 72, // the kick drops out again: the occupation
-  bar: 76, // he walks on
-  umno: 82,
-  alliance: 88,
-  baling: 94, // he stops
-  treaty: 100, // he walks on, out of the picture
-  days: 102, // the counter turns from the year to the days: 558
-  roll: 104, // 558 rolls down …
-  tick: 105, // … to 3, then a day a beat
-  // 3 day 0, the stadium waiting
+/** The fourth version's beats from day 0 on (its film beats), unchanged; here they are SHIFT later. */
+const V4 = {
+  // day 0, the stadium waiting
   day0: 108,
   date: 110,
   crowd: 116,
-  // 4 the walk and the lectern
+  // the walk and the lectern
   walk: 124,
   wide: 132,
   arrive: 140,
   touch: 141,
   name: 142,
   frame: 148,
-  // 5 the real film (the second version's, 120 beats later)
+  // the real film
   match: 152,
   quote: 153,
   front: 160,
@@ -79,7 +46,7 @@ export const B = {
   build: 208,
   mute: 220,
   drop: 224,
-  // 6 the ending
+  // the ending
   dropDate: 226,
   title: 232,
   final: 236,
@@ -87,46 +54,164 @@ export const B = {
   credits: 240,
   end: 244,
 };
+export const SHIFT = 408;
+const after = Object.fromEntries(Object.entries(V4).map(([k, v]) => [k, v + SHIFT])) as { [K in keyof typeof V4]: number };
+
+export const B = {
+  // 1 the opening: Alor Setar, a child at a window
+  open: 0, // a dark room, light through the shutters' slats; only the room's sound
+  shutters: 8, // he pushes the shutters open; the song's first beat (muffled)
+  side: 20, // side shot: his chin on his arms on the sill, his eyes on the egrets
+  view: 32, // over his shoulder: the paddy, the palms, the egrets; he reaches into the wind
+  through: 48, // the song's kick drops out: through the window, towards the horizon
+  // 2 his life, an event a scene
+  ship: 52, // the first drop: 1920, the horizon turns to sea, the ship's horn
+  deck: 60, // at the rail, looking back at the shore …
+  turn: 68, // … he turns to face forward
+  stern: 72, // pulling back from the stern
+  study: 84, // England: a desk under a lamp, struggling
+  tutor: 92, // Cambridge, with the tutor; the seasons pass in the window
+  gate: 104, // 1925: out of the college gate in a gown
+  write: 116, // Kuala Nerang: he writes for money to drain the swamp
+  reply: 124, // the answer is no; he writes again
+  drain: 132, // the drains are dug, he watches over the work
+  rain: 148, // London 1938, rain on the window, his books
+  result: 160, // 1939, Part One
+  recall: 168, // the recall: he closes his case
+  phone: 180, // the night of 8 December 1941: the phone rings
+  road: 192, // headlights on a night road
+  quiet1: 196, // the song falls into I′, muffled
+  father: 208, // he leads his father away into the dark
+  kick1: 224, // the kick-out bar
+  occupation: 228, // the occupation: at his desk by day (the kick back, very muffled)
+  rice: 252, // at night, at the back door, rice for the escapees
+  door: 268, // he shuts the door
+  train: 276, // the end of 1946: a train into London
+  exam: 284, // the exam hall
+  penang: 296, // January 1949: home, met at Penang
+  razak: 308, // 1951: Abdul Razak in his front room
+  refuse: 316, // he shakes his head … and nods
+  hall: 328, // the assembly: hands up
+  drive: 340, // polling day 1955: he drives himself
+  radio: 356, // election night, alone with the radio
+  offAir: 368, // the station goes off the air
+  seats: 372, // 51 of 52 seats
+  school: 388, // Baling, December 1955: the school
+  table: 396, // across the table from Chin Peng
+  quiet2: 404, // the song falls into I′, muffled
+  words: 412, // "one side must give way"
+  empty: 420, // the next morning: the chairs across are empty
+  kick2: 432, // the kick-out bar
+  liner: 436, // 1956: the liner leaves Singapore (open again)
+  stairs: 444, // Lancaster House, the stairs
+  pen: 456, // 8 February: the pen on the paper
+  melaka: 468, // 20 February 1956: the field at Melaka
+  platform: 476, // he speaks
+  hands: 488, // the hands go up
+  counter: 500, // the last shot of his life: the counter comes
+  days: 504, // "还有 558 天"
+  roll: 508, // 558 rolls down …
+  tick: 513, // … to 3, then a day a beat
+  // 3 day 0 and everything after it: the fourth version's
+  ...after,
+};
 
 export const DURATION = at(B.end) + 24;
 
-// ------------------------------------------------------------------ his life
-/** The beat each card of TEXT.life lands on (same order); each leaves just before the next. */
-export const CARDS = [B.life + 2, B.road, B.kedah, B.london, B.war, B.bar, B.umno, B.alliance, B.baling, B.treaty];
-/** The year on the counter: reached on `at`, rolling over the `roll` beats before it. */
-export const YEARS: { at: number; year: number; roll: number }[] = [
-  { at: B.life, year: 1903, roll: 0 },
-  { at: B.road, year: 1925, roll: 2 },
-  { at: B.kedah, year: 1931, roll: 1.5 },
-  { at: B.london, year: 1938, roll: 1.5 },
-  { at: B.war, year: 1939, roll: 1 },
-  { at: B.occupied, year: 1941, roll: 1 }, // the occupation begins (December 1941) …
-  { at: B.occupied + 3, year: 1945, roll: 3 }, // … through to 1945, a year at a time
-  { at: B.bar, year: 1949, roll: 0.75 },
-  { at: B.umno, year: 1951, roll: 1.5 },
-  { at: B.alliance, year: 1955, roll: 1.5 },
-  { at: B.treaty, year: 1956, roll: 1.5 },
+// ------------------------------------------------------------------ shots and cards
+/** The shots of the opening and his life, in order; each starts on a bar (Life.tsx draws them). */
+export const SHOTS = [
+  { id: "dark", from: B.open },
+  { id: "back", from: B.shutters },
+  { id: "side", from: B.side },
+  { id: "view", from: B.view },
+  { id: "through", from: B.through },
+  { id: "sea", from: B.ship },
+  { id: "deck", from: B.deck },
+  { id: "stern", from: B.stern },
+  { id: "lamp", from: B.study },
+  { id: "tutor", from: B.tutor },
+  { id: "gate", from: B.gate },
+  { id: "write", from: B.write },
+  { id: "reply", from: B.reply },
+  { id: "drain", from: B.drain },
+  { id: "rain", from: B.rain },
+  { id: "result", from: B.result },
+  { id: "recall", from: B.recall },
+  { id: "phone", from: B.phone },
+  { id: "road", from: B.road },
+  { id: "father", from: B.father },
+  { id: "office", from: B.occupation },
+  { id: "rice", from: B.rice },
+  { id: "door", from: B.door },
+  { id: "train", from: B.train },
+  { id: "exam", from: B.exam },
+  { id: "penang", from: B.penang },
+  { id: "razak", from: B.razak },
+  { id: "refuse", from: B.refuse },
+  { id: "hall", from: B.hall },
+  { id: "drive", from: B.drive },
+  { id: "radio", from: B.radio },
+  { id: "seats", from: B.seats },
+  { id: "school", from: B.school },
+  { id: "table", from: B.table },
+  { id: "words", from: B.words },
+  { id: "empty", from: B.empty },
+  { id: "liner", from: B.liner },
+  { id: "stairs", from: B.stairs },
+  { id: "pen", from: B.pen },
+  { id: "field", from: B.melaka },
+  { id: "platform", from: B.platform },
+  { id: "hands", from: B.hands },
+  { id: "countdown", from: B.counter },
+].map((s, i, all) => ({ ...s, to: i + 1 < all.length ? all[i + 1].from : B.day0 }));
+export type ShotId = (typeof SHOTS)[number]["id"];
+for (const s of SHOTS) if (s.from % 4 !== 0) throw new Error(`shot ${s.id} does not start on a bar`);
+
+type CapId = keyof typeof TEXT.caps;
+/** Each card: lands on `from`, leaves just after `to` (beats); one at a time, in order. */
+export const CAPTIONS: { id: CapId; from: number; to: number }[] = [
+  { id: "child", from: 34, to: 46 },
+  { id: "son", from: 53, to: 62 },
+  { id: "sail", from: 64, to: 80 },
+  { id: "tutor", from: 86, to: 100 },
+  { id: "degree", from: 105, to: 115 },
+  { id: "service", from: 118, to: 128 },
+  { id: "swamp", from: 133, to: 146 },
+  { id: "bar", from: 150, to: 160 },
+  { id: "partOne", from: 163, to: 178 },
+  { id: "invasion", from: 181, to: 191 },
+  { id: "regent", from: 193, to: 206 },
+  { id: "father", from: 210, to: 225 },
+  { id: "occupation", from: 230, to: 240 },
+  { id: "stays", from: 241, to: 251 },
+  { id: "escapees", from: 254, to: 272 },
+  { id: "again", from: 278, to: 290 },
+  { id: "lawyer", from: 297, to: 306 },
+  { id: "razak", from: 310, to: 320 },
+  { id: "agrees", from: 322, to: 337 },
+  { id: "alliance", from: 342, to: 354 },
+  { id: "radio", from: 358, to: 370 },
+  { id: "seats", from: 374, to: 386 },
+  { id: "baling", from: 390, to: 401 },
+  { id: "giveWay", from: 405, to: 418 },
+  { id: "fail", from: 422, to: 434 },
+  { id: "delegation", from: 438, to: 450 },
+  { id: "signs", from: 456, to: 466 },
+  { id: "melaka", from: 470, to: 480 },
+  { id: "announces", from: 483, to: 498 },
 ];
-const smoother = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
-/** The year the counter shows on beat b (fractional beats allowed). */
-export const yearAt = (b: number) => {
-  let y = YEARS[0].year;
-  for (const k of YEARS) {
-    if (b >= k.at) {
-      y = k.year;
-      continue;
-    }
-    if (k.roll > 0 && b > k.at - k.roll) return Math.round(y + (k.year - y) * smoother((b - (k.at - k.roll)) / k.roll));
-    return y;
-  }
-  return y;
-};
-/** Whether the counter is rolling on beat b. */
-export const yearRolling = (b: number) => YEARS.some((k) => k.roll > 0 && b > k.at - k.roll && b < k.at);
+for (let i = 0; i < CAPTIONS.length; i++) {
+  const c = CAPTIONS[i];
+  if (c.to - c.from < 9) throw new Error(`card ${c.id} is up for less than 9 beats`);
+  if (i > 0 && c.from <= CAPTIONS[i - 1].to) throw new Error(`card ${c.id} comes before ${CAPTIONS[i - 1].id} has gone`);
+}
+if (Object.keys(TEXT.caps).length !== CAPTIONS.length) throw new Error("every card needs its time");
 
 // ------------------------------------------------------------------ the 558 days
 const DAY = 86400000;
 const D_DAY = Date.UTC(1957, 7, 31);
+const smoother = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
 /** Days to go as the counter shows them on beat b (fractional beats allowed). */
 export const daysAt = (b: number) => {
   if (b < B.roll) return 558;
@@ -198,22 +283,40 @@ for (let i = 1; i < ARCHIVE_PICTURE.length; i++) {
 
 // ------------------------------------------------------------------ the song
 // Lowpass cutoff (Hz) and gain (dB) through the film, interpolated (cutoff on a log scale).
-// Dry when the cutoff is ≥ 18 kHz. The song is the same loudness from its first beat (a squashed
-// rip), so the lead-in's shape is made here: muffled under the question, opening a little on the
-// answer and through 1903, whole from the first drop to the cut. Under his voice it is muffled
-// again (and comes back softly after the silent bar, at the jump); the build opens it shout by
-// shout and it is ducked under each of his shouts (DUCK).
+// Dry when the cutoff is ≥ 18 kHz. The song is the same loudness everywhere (a squashed rip), so
+// the shape is made here: muffled from its first beat at the window, opening as the camera goes
+// out through it, whole from the first drop. The two low points (the night of the invasion,
+// Baling) are muffled from the bar the song falls into I′; after the first the song comes back
+// very muffled and opens year by year to the election (whole on 51 of 52 seats); after Baling
+// it is whole again from 1956. From day 0 on, as the fourth version.
+const OPENING = [
+  { b: B.shutters, hz: 420, db: -9 },
+  { b: B.side, hz: 520, db: -8 },
+  { b: B.view, hz: 800, db: -6.5 },
+  { b: B.through - 4, hz: 1500, db: -5 },
+  { b: B.through, hz: 2600, db: -4 },
+  { b: B.ship - 0.01, hz: 9000, db: -2 },
+  { b: B.ship, hz: 20000, db: 0 },
+  { b: B.quiet1 - 0.01, hz: 20000, db: 0 },
+  { b: B.quiet1, hz: 1200, db: -4 },
+  { b: B.quiet1 + 2, hz: 420, db: -7 },
+  { b: B.occupation - 0.01, hz: 420, db: -7 },
+  { b: B.occupation, hz: 300, db: -6 },
+  { b: B.train, hz: 650, db: -5 },
+  { b: B.razak, hz: 1500, db: -3.5 },
+  { b: B.drive, hz: 3500, db: -2 },
+  { b: B.seats, hz: 20000, db: 0 },
+  { b: B.quiet2 - 0.01, hz: 20000, db: 0 },
+  { b: B.quiet2, hz: 1200, db: -4 },
+  { b: B.quiet2 + 2, hz: 420, db: -7 },
+  { b: B.liner - 0.01, hz: 420, db: -7 },
+  { b: B.liner, hz: 20000, db: 0 },
+];
 export const MUSIC = {
   file: "merdeka/song.mp3",
-  songFrom: songTime(SONG_START),
   filter: [
-    { t: 0, hz: 600, db: -7 },
-    { t: tOf(B.answer) - 0.004, hz: 700, db: -7 },
-    { t: tOf(B.answer), hz: 2200, db: -4 },
-    { t: tOf(B.life), hz: 1800, db: -4.5 },
-    { t: tOf(B.find), hz: 4500, db: -3 },
-    { t: tOf(B.road) - 0.004, hz: 11000, db: -1.5 },
-    { t: tOf(B.road), hz: 20000, db: 0 },
+    ...OPENING.map(({ b, hz, db }) => ({ t: tOf(b), hz, db })),
+    // day 0 to the cut: whole (as the fourth version); under his voice muffled again
     { t: tOf(B.match) - 0.004, hz: 20000, db: 0 },
     { t: tOf(B.match), hz: 320, db: -4 },
     { t: tOf(B.match + 4), hz: 320, db: -10 },
@@ -229,6 +332,7 @@ export const MUSIC = {
     { t: tOf(B.end + 0.5), hz: 20000, db: -60 },
   ],
 };
+for (let i = 1; i < MUSIC.filter.length; i++) if (MUSIC.filter[i].t <= MUSIC.filter[i - 1].t) throw new Error(`music keys out of order at ${i}`);
 /** Under each shout (his voice), the music and the build duck by this much. */
 export const DUCK = { db: -11, before: 0.06, hold: 0.85, release: 0.35 };
 /** The build: a snare roll on the song's grid, faster each bar, and a rising noise. */
@@ -246,33 +350,75 @@ export const STEPS = Array.from({ length: B.arrive - B.walk + 1 }, (_, i) => B.w
 // ------------------------------------------------------------------ cues for the self-check
 // kinds "text" and "move" are listed for the record only (a fade or a small movement, not a cut the check can see)
 export type Cue = { beat: number; frame: number; kind: "cut" | "shout" | "text" | "hit" | "move"; what: string };
-const LIFE_WHAT = ["1903 · 亚罗士打：苏丹的第七个儿子", "剑桥：有了学位，还不是律师", "1931 · 回吉打当县长", "1938 · 再去伦敦考律师", "战争：他停步", "1949 · 终于当上律师", "1951 · 勉强答应领导巫统", "1955 · 三族一个联盟，52 席赢 51", "1955 · 和谈失败：他停步", "1956 · 伦敦签约，马六甲宣布日子"];
-export const CUES: Cue[] = [
-  { beat: B.answer, frame: at(B.answer), kind: "hit", what: "钩子的答案 MER（只有字）" },
-  { beat: B.answer + 2, frame: at(B.answer + 2), kind: "hit", what: "KA!" },
-  ...CARDS.map((b, k) => ({ beat: b, frame: at(b), kind: "text" as const, what: LIFE_WHAT[k] })),
-  { beat: B.find, frame: at(B.find), kind: "move", what: "底鼓抽空：镜头找到他" },
-  { beat: B.road, frame: at(B.road), kind: "hit", what: "第一次 Drop：他迈出第一步（闪白）" },
-  { beat: B.days, frame: at(B.days), kind: "text", what: "年份换成天数：558" },
+const SHOT_WHAT: Record<string, string> = {
+  dark: "暗屋，百叶窗透光",
+  back: "他推开窗（歌进来）",
+  side: "侧面：看白鹭",
+  view: "过肩：窗外，他伸手摸风",
+  through: "底鼓抽空：穿过窗口",
+  sea: "第一次 Drop：1920 年出海（闪白）",
+  deck: "船舷：回头看岸",
+  stern: "船尾拉远",
+  lamp: "英国：台灯下，功课吃力",
+  tutor: "剑桥：私人老师",
+  gate: "1925：穿长袍走出学院",
+  write: "瓜拉尼浪：写信要钱",
+  reply: "回信：不批；再写",
+  drain: "挖沟排水，他在岸上看着",
+  rain: "1938 伦敦：雨，书",
+  result: "1939：第一部分考过",
+  recall: "召回：合上箱子",
+  phone: "1941.12.8 夜：电话响",
+  road: "夜路车灯",
+  father: "他扶父亲走进黑暗",
+  office: "日据：白天在县署",
+  rice: "夜里后门：给逃出来的人饭",
+  door: "关门",
+  train: "1946 年底：火车进伦敦",
+  exam: "考场",
+  penang: "1949：槟城码头",
+  razak: "1951：阿都拉萨来访",
+  refuse: "摇头……点头",
+  hall: "大会：举手",
+  drive: "1955 投票日：他自己开车",
+  radio: "大选夜：一个人守着收音机",
+  seats: "52 席赢 51 席",
+  school: "华玲：学校",
+  table: "长桌两边",
+  words: "“总得有一方让步”",
+  empty: "第二天：对面空了",
+  liner: "1956：邮轮离开新加坡",
+  stairs: "兰卡斯特宫的楼梯",
+  pen: "2 月 8 日：笔落在纸上",
+  field: "马六甲：人山人海",
+  platform: "他在台上",
+  hands: "举起的手",
+  countdown: "还有 558 天",
+};
+const cueList: Cue[] = [
+  ...SHOTS.filter((s) => s.from > 0).map((s) => ({ beat: s.from, frame: at(s.from), kind: (s.from === B.ship ? "hit" : "cut") as Cue["kind"], what: SHOT_WHAT[s.id] })),
+  ...CAPTIONS.map((c) => ({ beat: c.from, frame: at(c.from), kind: "text" as const, what: TEXT.caps[c.id].zh })),
+  { beat: B.days, frame: at(B.days), kind: "text", what: "还有 558 天" },
   ...Array.from({ length: B.day0 - B.tick }, (_, i) => ({ beat: B.tick + i, frame: at(B.tick + i), kind: "hit" as const, what: `还有 ${3 - i} 天` })),
   { beat: B.day0, frame: at(B.day0), kind: "cut", what: "0 天：1957 年 8 月 31 日" },
-  { beat: B.date, frame: at(B.date), kind: "text", what: "31 August 1957 · Stadium Merdeka" },
-  { beat: B.crowd, frame: at(B.crowd), kind: "text", what: "More than 20,000 people, waiting for one word" },
+  { beat: B.date, frame: at(B.date), kind: "text", what: TEXT.theDate.zh },
+  { beat: B.crowd, frame: at(B.crowd), kind: "text", what: TEXT.crowd.zh },
   { beat: B.walk, frame: at(B.walk), kind: "cut", what: "脚步踩上舞台" },
   { beat: B.wide, frame: at(B.wide), kind: "cut", what: "全景：走向讲台" },
   { beat: B.arrive, frame: at(B.arrive), kind: "cut", what: "走到位，推到真实镜头的构图" },
   { beat: B.touch, frame: at(B.touch), kind: "move", what: "双手搭上讲台" },
-  { beat: B.name, frame: at(B.name), kind: "text", what: "名牌：Tunku Abdul Rahman" },
+  { beat: B.name, frame: at(B.name), kind: "text", what: "名牌：东姑阿都拉曼" },
   { beat: B.match, frame: at(B.match), kind: "cut", what: "鼓点骤停：对位剪辑进真实影像，他同时开口" },
   { beat: B.quote, frame: at(B.quote), kind: "text", what: "宣言引文" },
   { beat: B.front, frame: at(B.front), kind: "cut", what: "切到正面（声画同步）" },
   { beat: B.readB, frame: at(B.readB), kind: "cut", what: "档案从这里起一刀不剪" },
   ...SHOUT_FRAME.map((f, k) => ({ beat: SHOUT_BEAT[k], frame: f, kind: "shout" as const, what: `第 ${k + 1} 声 Merdeka（原样）` })),
   { beat: B.drop, frame: at(B.drop), kind: "hit", what: "最后的大 Drop：闪白，金色新月（之后 11 角星一拍亮一个角）" },
-  { beat: B.title, frame: at(B.title), kind: "text", what: "558 days. One word. Seven times." },
-  { beat: B.final, frame: at(B.final), kind: "text", what: "That day, Malaya became independent." },
-  { beat: B.who, frame: at(B.who), kind: "text", what: "Tunku Abdul Rahman" },
+  { beat: B.title, frame: at(B.title), kind: "text", what: TEXT.title.zh },
+  { beat: B.final, frame: at(B.final), kind: "text", what: TEXT.final.zh },
+  { beat: B.who, frame: at(B.who), kind: "text", what: TEXT.name.zh },
   { beat: B.credits, frame: at(B.credits), kind: "text", what: "出处" },
 ];
+export const CUES = cueList.sort((a, b) => a.frame - b.frame);
 
 export const ALL_TEXT = ALL_TEXT_MK;
