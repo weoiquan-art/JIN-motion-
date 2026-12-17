@@ -3,7 +3,8 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Face, type FaceProps } from "./face.tsx";
 import { C } from "./style.ts";
 
-// A sample sheet of Tunku's drawn face for JIN to approve before v6 uses it (temporary).
+// A sample sheet of Tunku's drawn face (the MerdekaFace composition). JIN approved it before the
+// sixth version used the face; kept so that a change to face.tsx is checked on one sheet first.
 // Frame 0: the 1957 lectern close-up (profile, shouting). Frame 1: 1957, three-quarter.
 // Frame 2: his ages, three-quarter. Frame 3: his ages, in profile.
 
