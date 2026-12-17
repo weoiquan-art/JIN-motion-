@@ -13,13 +13,12 @@
 //   64–71 D（最后的大 Drop）· 72–79 B″。B、B′、B″ 同位置的小节几乎一样（0.96–0.97），B 本身又是
 //   两个几乎一样的 4 小节。
 //
-// 第五版（2026-12-11）：开头和人生段落变长，歌用它自己的小节拼长：SONG_BARS 是片内每一小节放歌的
-// 哪一小节。拼接只在小节线上，两边是歌里同一位置的重复（B、B′ 的 4 小节循环），所以 4 拍一句的
-// 句法不断；Drop 不加。片内第 0–1 小节没有歌（只有屋里的声音）；歌的第 0 拍在片内第 8 拍，所以
-// 第一次 Drop（歌的第 44 拍）在片内第 52 拍。两处低谷（1941 年 12 月、华玲）照歌自己的走法从 B 的
-// 末小节进 I′，压闷，再从 I′ 的第 33 小节接进底鼓抽空的第 18 小节，底鼓回来时下一场开始。0 天
-// （片内第 516 拍）起和第四版完全一样：歌的第 27 小节起，第 38 小节静音切真片，再接歌的第 47 小节，
-// 片内第 632 拍 = 歌的第 256 拍，最后的大 Drop。
+// 第五版（2026-12-11）用歌自己的小节拼长到 316 秒（20 个接缝）。第六版（2026-12-17）JIN：“视频尽量
+// 做到 bgm 1 次循环就好”：歌从片头第一帧起完整放一遍，不剪、不拼、不跳，片内第 n 拍就是歌的
+// 第 n 拍。画面去配歌：第一次 Drop（第 44 拍）是剑桥毕业，第二次 Drop（第 156 拍）他走上讲台，
+// 歌自己的静音小节（第 152–155 拍）落在“两万多人，在等一个词”上，第 184 拍过门的那一小节压成
+// 静音切真片，最后的大 Drop（第 256 拍）是第七声的回应。SONG_BARS 留着给混音和自检用，现在
+// 就是 0、1、2……，SPLICES 是空的。
 
 export const FPS = 30;
 export const WIDTH = 1080;
@@ -33,28 +32,8 @@ export const FPB = FPS * P; // 14.516 frames per beat
 export const SONG_T0 = 0.0265; // file time of song beat 0 (the kick's click)
 
 const range = (a: number, z: number) => Array.from({ length: z - a + 1 }, (_, i) => a + i);
-const repeat = (n: number, xs: number[]) => Array.from({ length: n }, () => xs).flat();
-// the three stretches of B: B's first six bars, B′'s bars 49–52 (the middle of B′, its two
-// halves' seam inside) round and round, back into B for its last bars, which lead into I′ as the
-// song does (26 → 27). Joins (measured, the lower of the two sides): 24→49 0.958, 52→49 0.964,
-// 51→20 0.956.
-const RUN = (loops: number) => [...range(19, 24), ...repeat(loops, range(49, 52)), 49, 50, 51, ...range(20, 26)];
-// a low point: I′ from its lead-in, muffled, then the kick-out bar before B (33→18: bar 33 is like
-// bar 17, 0.872; bar 18 itself has no kick, so it is unlike any I′ bar, 0.46)
-const QUIET = [...range(27, 33), 18];
-/** The song bar each film bar plays (null: no song). */
-export const SONG_BARS: (number | null)[] = [
-  null,
-  null, // the room before the music
-  ...range(0, 18), // the intro, the first drop (film beat 52), the kick-out
-  ...RUN(3), // 1920 to the night of 8 December 1941 (28 bars)
-  ...QUIET, // that night
-  ...RUN(7), // the occupation to Baling (44 bars)
-  ...QUIET, // Baling
-  ...RUN(1), // London and Melaka, 1956 (20 bars)
-  ...range(27, 38), // day 0 to the cut into the real film (as the fourth version)
-  ...range(47, 79), // the real film, the build, the last drop (as the fourth version)
-];
+/** The song bar each film bar plays (null: no song): the whole song once, from the first frame. */
+export const SONG_BARS: (number | null)[] = range(0, 79);
 /** Song beat at film beat f (NaN where there is no song). */
 export const songBeatOf = (f: number) => {
   const k = Math.floor(f / 4);

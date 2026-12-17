@@ -13,6 +13,7 @@ import * as V2 from "./intro-v2/timeline.ts";
 import * as PC from "./postcode/beat.ts";
 import * as MK from "./merdeka/beat.ts";
 import { Merdeka } from "./merdeka/Merdeka";
+import { FaceSample } from "./merdeka/FaceSample";
 import { DURATION as MK_DURATION } from "./merdeka/timeline.ts";
 import { PostcodeFilm } from "./postcode/Postcode";
 import { TIMELINES as PC_TL } from "./postcode/timeline.ts";
@@ -65,6 +66,7 @@ export const RemotionRoot: React.FC = () => {
         width={MK.WIDTH}
         height={MK.HEIGHT}
       />
+      <Composition id="MerdekaFace" component={FaceSample} durationInFrames={6} fps={30} width={1080} height={1920} />
       <Composition
         id="PostcodeEleven"
         component={PostcodeFilm}

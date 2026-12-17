@@ -242,8 +242,9 @@ export const Drawn: React.FC = () => {
   const { hemFront, hemBack } = hemOf(hip, f0, f1);
   // walking arm: hangs and swings against the near leg
   const swing = desk ? 0 : -9 * Math.cos(Math.PI * (b - B.walk));
-  const dark = clamp(inv(at(B.frame) - 4, at(B.match) - 3, s));
-  const border = whip(s - at(B.frame), 0, 14);
+  // sixth version, provisional: the border comes in with the drawn stadium wide (B.replica)
+  const dark = clamp(inv(at(B.replica) - 4, at(B.match) - 3, s));
+  const border = whip(s - at(B.replica), 0, 14);
   return (
     <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
       <defs>

@@ -23,9 +23,10 @@ import { B } from "./timeline.ts";
 // 的回应上最后的大 Drop → 1957 年国旗的新月和 11 角星。时间都在 timeline.ts；画面里的字在
 // content.ts；字幕语言是这个 composition 的 `lang` 参数（Root.tsx 默认 "zh"）。
 
-// short white flashes: the first drop (the sea), day 0, the first step on the stage, the arrival, the cut, the drop
+// short white flashes: the first drop (the college gate), day 0, the first step on the stage, the arrival, the cut, the drop
+// (sixth version, provisional: to be checked when the new shots are in)
 const FLASHES: [number, number][] = [
-  [B.ship, 0.3],
+  [B.gate, 0.3],
   [B.day0, 0.7],
   [B.walk, 0.3],
   [B.arrive, 0.2],
@@ -43,13 +44,13 @@ const Flash: React.FC = () => {
   return a > 0.01 ? <AbsoluteFill style={{ background: "#fff6e3", opacity: a }} /> : null;
 };
 
-// A warm glow from the edges on every beat where the music drives the picture (downbeats brighter):
-// from the sea to the night of the invasion, from the election result to Baling, from the liner
-// to day 0 (not under the war, the occupation or the failed talks), and the ending.
+// A warm glow from the edges on every beat where the music drives the picture (downbeats brighter).
+// Sixth version, provisional: the first drop to the searchlights, the election to the donation,
+// the signing to day 0 (not under the war), and the ending.
 const GLOW: [number, number, number][] = [
-  [B.ship, B.phone, 0.16],
-  [B.seats, B.school, 0.16],
-  [B.liner, B.day0, 0.18],
+  [B.gate, B.war, 0.16],
+  [B.alliance, B.donation, 0.16],
+  [B.pen, B.day0, 0.18],
   [B.drop, B.end - 2, 0.3],
 ];
 const BeatGlow: React.FC = () => {
