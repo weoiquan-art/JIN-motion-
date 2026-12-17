@@ -3,7 +3,7 @@
 JIN 今晚关电脑，额度刷新后在云端接着做。这份说明写给接手的 Claude 和 JIN：做完了什么、下一步做什么、云端缺什么。**第六版交付时把这份文件删掉**，内容并进案例记录。
 
 - 分支：`claude/merdeka-moment`。第五版是 `4737793`，这次的提交是半成品（WIP）。
-- **`npm run lint` 能过，但片子还不能看**：生平段的新镜头还没画（画面上是带镜头名字的占位框），混音脚本和自检脚本还是第五版的，跑了会报错（见下方第 6、7 步）。
+- **`npm run lint` 能过**。生平段（第 0–140 拍）已经能看；舞台段（第 172–184 拍的特写、主观视角、画出来的大全景）还没改；混音脚本和自检脚本还是第五版的，跑了会报错（见下方第 6、7 步）。
 - 回复 JIN 用华语（简体中文）。先给结论；选择题一次最多 3 个，推荐项放第一个；一次只改一个变量；先计划、等 JIN 点头再做。这份计划 JIN 已经点头（见下节）。
 
 ## 云端缺什么（不在仓库里，也不能放进仓库）
@@ -123,23 +123,23 @@ Claude 的计划（JIN 选了推荐项，捐首饰选“加”）：
    - `sons`：宫殿大厅，七个儿子，先全景再一拍移一个、数字 1–6；
    - `seven`：第七个亮起金光，大“7”。
    - 旧的童年镜头（暗屋、开窗、侧面、过肩、穿过窗口）已删。
+9. **生平段的 20 个镜头全部画好**（静帧看过两轮）：
+   - `spire`（`voyage.tsx`）：灰色哥特式尖塔，镜头五拍内从塔尖摇到塔脚，他很小，提着箱子抬头看。
+   - `searchlights`（`war.tsx`，整个文件只剩这一镜）：探照灯一拍换一个角度，地平线的火光在第 2、5、7 拍闪，他站在甘榜院子里抬头；第 8 拍（片内第 72 拍）起全黑，只剩年份和字卡。
+   - `relief`（`return.tsx`）：46 岁的脸，抬头、笑意慢慢出来。
+   - `razak`：前厅加了右边的门，拉萨站在门口说话，他摇头（第 4.2–5.6 拍）、指向拉萨（第 5.8 拍起）。
+   - `refuse`：拉萨的近景，左边是他模糊的肩膀和后脑；拉萨摇头，然后手按胸口。
+   - `nod`：他的脸，停一拍，第 1、2 拍各点一次头。
+   - `alliance`（`election.tsx`，整个文件只剩这一镜）：三只手一拍一只叠上来（印度裔白袖、华裔西装袖、他的黑色 baju 加宋吉锦袖口和金边，在最上面），镜头升到 52 席，第 4–7 拍每拍亮 13 席，留一席不亮。
+   - `donation`（`melaka.tsx`）：七只手一拍一只，从左右轮流伸进来，把金手镯、戒指、手表丢进捐款箱，入箱时闪一下；他在后面虚焦，最后一拍低头、手按胸口。
+   - `face`：53 岁的脸张口，手从左下举起（宽袖），背后远处是人群。
+   - 第五版没用上的镜头都删了（`sea`、`deck`、`stern`、`tutor`、`write`、`reply`、`drain`、`result`、战争的六镜、`train`、`penang`、`hall`、`drive`、`radio`、`seats`、`school`、`table`、`words`、`empty`、`liner`、`stairs`、`field`、`platform`）。`kit.tsx` 里 `Steamer`、`Train`、`Car` 等现在没人用，留着没删。
+   - 新的共用件：`kit.tsx` 的 `Hand`（侧面的手，有袖子、袖口、`pinch` 捏东西）和 `LowFade`（近景下半部压暗，让身体没有边、字卡清楚）；`face.tsx` 加了 `amount`（表情的程度 0–1，可以慢慢笑出来）。
 
 ## 下一步（按顺序）
 
 1. ~~`captions.tsx` 字卡跟切点、年份~~（做完了，见上）。
-2. **`src/merdeka/scenes/Life.tsx` 和 `src/merdeka/life/*.tsx`**：按 `SHOTS` 的 id 画镜头。镜头参数 `{b, s, lb, len, u}`：`lb` 是这个镜头开始后的拍数。还没画的镜头显示带名字的占位框。
-   - **还要改的旧镜头**：
-     - `razak`、`refuse`（`return.tsx` 的 `twoChairs`/`FrontRoom`）：第 84 拍拉萨在门口（加一个门），他摇头、指向拉萨；第 92 拍拉萨摇头、指着自己。
-     - `seats`（`election.tsx`）：并进 `alliance`。
-   - **还要新画的**：
-     - `spire`：灰色的哥特式尖塔，不画成某一所学院。
-     - `searchlights`：第 8 拍起全黑。
-     - `relief`：`Face age="older" glasses hat="none" wear="suit" expr="smile"`。
-     - `nod`：`Face age="older" hat="songkok" wear="baju"`，用 `tilt` 点头。
-     - `alliance`：三只手握在一起，镜头往上升到 52 席。
-     - `donation`：手、捐款箱、金手镯、戒指、手表，一拍一件；他在后面，带金色轮廓光。
-     - `face`：`Face age="elder" wear="baju" hat="songkok" expr="open"`，加一只举起的手。
-   - 第五版没用上的镜头（`sea`、`deck`、`stern`、`tutor`、`write`、`reply`、`drain`、`result`、`war.tsx` 全部、`train`、`penang`、`hall`、`drive`、`radio`、`school`、`table`、`words`、`empty`、`liner`、`stairs`、`field`、`platform`、childhood 的旧镜头）删掉，`lint` 会报没用到的变量。
+2. ~~生平段的镜头~~（做完了，见上）。整片渲染后要再看：字卡换的那一帧画面也换；手、关节；书落下的那几帧。
 3. **`src/merdeka/figure.tsx` 和 `src/merdeka/scenes/Drawn.tsx`**：
    - 他头上的帽子改成 tengkolok 的轮廓（现在 `Body` 里是方的宋谷帽）。
    - 第 172 拍：手的特写，第 173 拍搭上讲台。

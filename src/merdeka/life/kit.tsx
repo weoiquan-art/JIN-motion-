@@ -224,8 +224,57 @@ export const KitDefs: React.FC = () => (
       <stop offset={0.5} stopColor="#ffe6a8" stopOpacity={0.22} />
       <stop offset={1} stopColor="#ffe6a8" stopOpacity={0} />
     </linearGradient>
+    {/* the bottom of a close-up going dark, so a body has no edge and the card reads */}
+    <linearGradient id="kit-low" x1="0" y1="0" x2="0" y2="1">
+      <stop offset={0} stopColor="#04060a" stopOpacity={0} />
+      <stop offset={0.35} stopColor="#04060a" stopOpacity={0.72} />
+      <stop offset={1} stopColor="#04060a" stopOpacity={0.96} />
+    </linearGradient>
+    {/* light from above on a hand or a sleeve: lit top, shadowed underside */}
+    <linearGradient id="kit-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset={0} stopColor="#fff4dc" stopOpacity={0.32} />
+      <stop offset={0.45} stopColor="#fff4dc" stopOpacity={0} />
+      <stop offset={0.6} stopColor="#000" stopOpacity={0} />
+      <stop offset={1} stopColor="#000" stopOpacity={0.45} />
+    </linearGradient>
   </defs>
 );
+
+/** The bottom of the frame going dark from y0 (screen space; put it after the View). */
+export const LowFade: React.FC<{ y0?: number }> = ({ y0 = 1080 }) => <rect x={0} y={y0} width={1080} height={1920 - y0} fill="url(#kit-low)" />;
+
+// ------------------------------------------------------------------ a hand
+/** A hand seen from the side, palm down, fingers along +x, the wrist at (0, 0): the forearm runs
+ *  back along -x into a sleeve with a cuff band. `pinch` 0–1 brings the thumb up to the fingertips
+ *  (holding something small: put it at PINCH_AT). Needs KitDefs for its shading. */
+export const PINCH_AT: [number, number] = [150, 14];
+export const Hand: React.FC<{ skin: string; sleeve: string; cuff?: string; rim?: string; pinch?: number }> = ({ skin, sleeve, cuff, rim, pinch = 0 }) => {
+  const hand = "M -4 -20 C 20 -26 52 -27 78 -22 C 100 -18 126 -14 146 -8 C 157 -5 159 4 150 7 C 130 11 104 11 84 11 C 60 13 36 18 14 21 C 6 22 0 22 -4 20 Z";
+  const tip: [number, number] = [lerp(84, 142, pinch), lerp(30, 14, pinch)];
+  const thumb = `M 16 10 C 38 24 ${tip[0] - 22} ${tip[1] + 12} ${tip[0]} ${tip[1] + 2} C ${tip[0] + 7} ${tip[1] - 3} ${tip[0] + 2} ${tip[1] - 10} ${tip[0] - 8} ${tip[1] - 8} C ${tip[0] - 30} ${tip[1] - 4} 44 12 26 4 Z`;
+  const sleeveD = "M -66 -27 L -720 -46 L -720 46 L -66 27 Z";
+  return (
+    <g>
+      {rim ? (
+        <g transform="translate(0 -4)">
+          <path d={sleeveD} fill={rim} />
+          <path d={hand} fill={rim} />
+        </g>
+      ) : null}
+      <path d="M 2 -21 L -80 -23 L -80 23 L 2 21 Z" fill={skin} />
+      <path d={sleeveD} fill={sleeve} />
+      <path d={sleeveD} fill="url(#kit-shade)" />
+      {cuff ? <path d="M -66 -28 L -104 -30 L -104 30 L -66 28 Z" fill={cuff} /> : null}
+      <path d={hand} fill={skin} />
+      <path d={hand} fill="url(#kit-shade)" />
+      {/* the fingers' partings and the knuckles */}
+      <path d="M 86 -5 L 150 -1 M 88 4 L 146 6" stroke="#000" strokeOpacity={0.22} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      <path d="M 66 -24 Q 76 -28 86 -22 M 88 -20 Q 98 -24 106 -18" stroke="#fff4dc" strokeOpacity={0.3} strokeWidth={2} fill="none" />
+      <path d={thumb} fill={skin} />
+      <path d={thumb} fill="url(#kit-shade)" />
+    </g>
+  );
+};
 
 /** Floating motes in a light beam (deterministic). */
 export const Motes: React.FC<{ s: number; x: number; y: number; w: number; h: number; n?: number; color?: string; a?: number; seed?: number }> = ({ s, x, y, w, h, n = 50, color = "#fff1cc", a = 0.6, seed = 1 }) => (

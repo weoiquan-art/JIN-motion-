@@ -1,21 +1,20 @@
 import React from "react";
-import { clamp, easeIn, easeInOut, easeOut, hash, inv, lerp } from "../../postcode/anim.ts";
-import { OTHER, Person, TUNKU, walkPose } from "../person";
-import { camAt, Crowd, Egret, Glow, Palm, Rad, type Shot, Steamer, View } from "./kit";
+import { clamp, easeIn, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
+import { Face } from "../face";
+import { Person, TUNKU } from "../person";
+import { camAt, Crowd, Glow, Hand, LowFade, PINCH_AT, Rad, type Shot, View } from "./kit";
 import { Sea, Sky } from "./sets";
 
 // 1956 (Wikipedia, "Tunku Abdul Rahman"; "1956 in Malaya"; "Malayan Declaration of Independence").
-// He sails from Singapore on the Asia on 1 January; leads the delegation into Lancaster House on
-// 16 January; on 8 February, his 53rd birthday, signs the agreement with the Colonial Secretary.
-// On 20 February 1956 (some accounts: the 21st, see the case notes), on a field in Melaka packed
-// with people, he announces independence on 31 August 1957. Then the counter: 558 days to go.
-//   436 liner      the liner pulls away from the quay; the delegation at the rail
-//   444 stairs     Lancaster House: the grand staircase, him at the front, from below
-//   456 pen        the pen touches the paper
-//   468 field      Melaka: the field packed with people, the sea beyond
-//   476 platform   him on the platform, from below, his hand up
-//   488 hands      from behind him: a sea of raised hands
-//   500 countdown  the field from far away; "还有 558 天" rolls down to 0
+// The fare to London is short and people give their gold (see `donation`); on 8 February, his 53rd
+// birthday, he signs the agreement in London. On 20 February 1956 (some accounts: the 21st, see the
+// case notes), on a field in Melaka packed with people, he announces independence on 31 August
+// 1957. Then the counter: 558 days to go. Sixth version:
+//   108 donation   hands drop gold into the box, a beat each; him behind, bowing his head
+//   116 pen        the pen touches the paper, the camera still
+//   124 hands      from behind him: the hands go up, a step a beat
+//   128 face       his face, his mouth open on the word, his hand up
+//   132 countdown  the field from far away; "还有 558 天" rolls down
 
 const DAY: [number, string][] = [
   [0, "#3f78b8"],
@@ -23,92 +22,117 @@ const DAY: [number, string][] = [
   [1, "#f1e2b8"],
 ];
 
-// ------------------------------------------------------------------ 436 the liner leaves Singapore
-const liner: Shot = (t) => {
-  const H = 860;
-  const away = easeIn(clamp(t.lb / 8)) * 300 + t.lb * 20;
-  const k = 1.25;
-  const wl = 1170;
-  const shipX = 80 - away;
-  const wave = Math.sin(t.s * 0.5);
+// ------------------------------------------------------------------ 108 the donation box
+// Sixth version (JIN: "老百姓交出戒指就有那种共情的部分"): the fare to London was short and people
+// gave their gold (Siti Rahmah Kassim's wedding bangle is the story told most: Going Places "The
+// tale of the bangle"; Wikipedia "Siti Rahmah Kassim"; The Star 2022-08-25; all told years later,
+// the years differ, so no year on screen). A hand a beat, from either side, drops a bangle, a ring,
+// a watch into the box; he stands behind, out of focus, and bows his head on the last beat.
+type Gift = "bangle" | "ring" | "watch";
+// a hand a beat from alternate sides (dir: the way the fingers point); sleeves and skin are staging
+const GIFTS: { k: number; dir: 1 | -1; what: Gift; y: number; skin: string; sleeve: string; cuff?: string }[] = [
+  { k: 0, dir: 1, what: "bangle", y: 610, skin: "#a8724c", sleeve: "#5a2230", cuff: "#c9a25a" },
+  { k: 1, dir: -1, what: "ring", y: 640, skin: "#8a5a3c", sleeve: "#1f4a4a" },
+  { k: 2, dir: 1, what: "watch", y: 590, skin: "#c48e64", sleeve: "#2b303c", cuff: "#ece8dc" },
+  { k: 3, dir: -1, what: "bangle", y: 620, skin: "#9b6646", sleeve: "#7a5a1e" },
+  { k: 4, dir: 1, what: "ring", y: 650, skin: "#b57d55", sleeve: "#4a2a4a", cuff: "#c9a25a" },
+  { k: 5, dir: -1, what: "bangle", y: 600, skin: "#8a5a3c", sleeve: "#22304d" },
+  { k: 6, dir: 1, what: "ring", y: 630, skin: "#a8724c", sleeve: "#5a3a22" },
+];
+const SLOT = { x: 540, y: 826 };
+const HAND_K = 1.5;
+const HAND_ROT = 30;
+// where the pinch sits relative to the wrist, for a hand pointing right
+const PINCH_OFF = (() => {
+  const r = (HAND_ROT * Math.PI) / 180;
+  return [HAND_K * (PINCH_AT[0] * Math.cos(r) - PINCH_AT[1] * Math.sin(r)), HAND_K * (PINCH_AT[0] * Math.sin(r) + PINCH_AT[1] * Math.cos(r))];
+})();
+const GiftShape: React.FC<{ what: Gift; spin: number }> = ({ what, spin }) => {
+  if (what === "bangle")
+    return (
+      <g transform={`rotate(${spin})`}>
+        <ellipse cx={0} cy={0} rx={34} ry={13} fill="none" stroke="#f5cd73" strokeWidth={8} />
+        <ellipse cx={-6} cy={-4} rx={26} ry={8} fill="none" stroke="#fff0bf" strokeWidth={2} opacity={0.7} />
+      </g>
+    );
+  if (what === "ring")
+    return (
+      <g transform={`rotate(${spin})`}>
+        <circle cx={0} cy={0} r={14} fill="none" stroke="#f5cd73" strokeWidth={5} />
+        <circle cx={0} cy={-16} r={5.5} fill="#fff6dc" />
+      </g>
+    );
   return (
-    <g>
-      <Sky id="ml-sky" stops={DAY} y1={H + 2} />
-      <defs>
-        <Rad id="ml-sun" color="#fff6d8" mid={0.25} />
-      </defs>
-      <Glow id="ml-sun" x={900} y={260} rx={420} />
-      <View cam={camAt(t.u, [540, 980, 1.0], [470, 1000, 1.1])}>
-        {/* the harbour: godowns and cranes on the far side */}
-        {Array.from({ length: 7 }).map((_, i) => (
-          <rect key={i} x={-260 + i * 240} y={H - 50 - 30 * hash(i)} width={200} height={60 + 30 * hash(i)} fill="#5c6c80" opacity={0.8} />
-        ))}
-        {[200, 760].map((x) => (
-          <path key={x} d={`M ${x} ${H} L ${x} ${H - 260} L ${x + 160} ${H - 300} M ${x} ${H - 240} L ${x + 150} ${H - 290}`} stroke="#5c6c80" strokeWidth={8} fill="none" />
-        ))}
-        <Sea id="ml-sea" y={H} top="#9fb7c9" bottom="#2b4a66" s={t.s} drift={1} glintX={900} />
-        <Steamer x={shipX} y={wl} s={k} fill="#151c28" deck="#f2e3c2" lit={0.1} smoke={t.b * 0.5} smokeC="#c3c6cc" />
-        <line x1={shipX - 30 * k} y1={wl - 82 * k} x2={shipX + 1010 * k} y2={wl - 82 * k} stroke="#151c28" strokeWidth={2.5} />
-        {/* the delegation at the rail, him in the middle, waving */}
-        {[-90, -45, 45, 90].map((dx, i) => (
-          <Person key={i} {...OTHER} x={shipX + 600 * k + dx} y={wl - 70 * k - 104 * 0.42} s={0.42} hat={i % 2 ? "songkok" : "none"} dress="suit" armN={{ a: 150 + 12 * Math.sin(t.s * 0.5 + i), b: 10 }} />
-        ))}
-        <Person {...TUNKU} x={shipX + 600 * k} y={wl - 70 * k - 104 * 0.44} s={0.44} hat="songkok" dress="suit" armN={{ a: 150 + 14 * wave, b: 10 }} light={[0.6, -0.8]} rimW={1.6} />
-        {/* the quay in the foreground: the crowd seeing them off */}
-        <rect x={-300} y={1360} width={1700} height={700} fill="#1b2230" />
-        <Crowd y0={1300} rows={3} s0={1.5} s1={2.2} seed={9} raise={0.8} fill="#0c1018" wave={t.b * 0.5} hats={0.6} />
-      </View>
+    <g transform={`rotate(${spin})`}>
+      <rect x={-7} y={-40} width={14} height={80} rx={4} fill="#6b4a26" />
+      <circle cx={0} cy={0} r={16} fill="#f5cd73" />
+      <circle cx={0} cy={0} r={12} fill="#f6efdc" />
+      <line x1={0} y1={0} x2={0} y2={-8} stroke="#3a2a14" strokeWidth={2} />
+      <line x1={0} y1={0} x2={6} y2={3} stroke="#3a2a14" strokeWidth={2} />
     </g>
   );
 };
 
-// ------------------------------------------------------------------ 444 Lancaster House: the staircase
-const stairs: Shot = (t) => {
-  const S = 1.6;
-  const rise = 46; // a step's rise (px), its run 70
-  const climbed = Math.max(0, (t.lb - 0.5) * 0.9); // steps climbed
-  const ph = climbed / 2;
-  const w = walkPose(ph, 40, 18);
-  const x = 260 + climbed * 70;
-  const y = 1500 - climbed * rise;
+const donation: Shot = (t) => {
+  const bow = easeInOut(inv(7, 7.6, t.lb));
+  const inBox = GIFTS.filter((g) => t.lb >= g.k + 0.55).length;
   return (
     <g>
       <defs>
-        <Rad id="ml-chand" color="#ffe6b0" mid={0.3} />
+        <Rad id="ml-lamp" color="#ffcf87" mid={0.35} />
+        <Rad id="ml-glint" color="#fff1bf" mid={0.2} />
+        <filter id="ml-soft" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
       </defs>
-      <View cam={camAt(t.u, [520, 1020, 1.0], [620, 900, 1.08])}>
-        <rect x={-300} y={-300} width={1700} height={2600} fill="#3a2c1e" />
-        {/* columns and a high window */}
-        {[60, 980].map((cx) => (
-          <rect key={cx} x={cx} y={-300} width={70} height={1800} fill="#2a1f15" />
-        ))}
-        <rect x={380} y={120} width={300} height={420} fill="#f6e4b8" opacity={0.35} />
-        {/* the chandelier */}
-        <Glow id="ml-chand" x={540} y={300} rx={420} ry={300} />
-        <line x1={540} y1={-300} x2={540} y2={220} stroke="#20180f" strokeWidth={4} />
-        {Array.from({ length: 9 }).map((_, i) => (
-          <circle key={i} cx={460 + i * 20} cy={250 + 18 * Math.sin((i / 8) * Math.PI)} r={6} fill="#fff1c8" />
-        ))}
-        {/* the staircase rising to the right */}
-        {Array.from({ length: 20 }).map((_, i) => (
-          <g key={i}>
-            <rect x={-300 + i * 70} y={1500 - i * rise} width={1900} height={rise} fill={i % 2 ? "#2b2017" : "#2f2319"} />
-            <rect x={-300 + i * 70} y={1500 - i * rise} width={1900} height={2} fill="#f2d49a" opacity={0.35} />
-          </g>
-        ))}
-        {/* the balustrade */}
-        <line x1={-300} y1={1300} x2={1200} y2={1300 - (1500 / 70) * rise} stroke="#1e160e" strokeWidth={10} />
-        {Array.from({ length: 22 }).map((_, i) => {
-          const bx = -300 + i * 70;
-          return <line key={i} x1={bx} y1={1500 - i * rise + 6} x2={bx} y2={1300 - i * rise} stroke="#1e160e" strokeWidth={5} />;
+      <rect x={0} y={0} width={1080} height={1920} fill="#160f0b" />
+      <Glow id="ml-lamp" x={560} y={380} rx={720} ry={620} opacity={0.75} />
+      <View cam={camAt(t.u, [540, 860, 1.3], [540, 840, 1.4])}>
+        {/* him behind the table, out of focus, bowing his head at the end */}
+        <g filter="url(#ml-soft)">
+          <Person {...TUNKU} x={800} y={900} s={3.2} face={-1} hat="songkok" dress="baju" head={lerp(14, 36, bow)} lean={lerp(4, 16, bow)} armN={{ a: lerp(8, 4, bow), b: lerp(10, 140, bow) }} armF={{ a: 4, b: 10 }} light={[-0.6, -0.8]} rimW={4} />
+        </g>
+        {/* the table and the box */}
+        <rect x={-300} y={1040} width={1700} height={900} fill="#0d0907" />
+        <rect x={-300} y={1040} width={1700} height={4} fill="#ffcf87" opacity={0.35} />
+        <rect x={390} y={820} width={300} height={220} rx={8} fill="#3a2414" />
+        <rect x={390} y={820} width={300} height={10} fill="#6a4426" />
+        <rect x={390} y={820} width={8} height={220} fill="#ffcf87" opacity={0.25} />
+        <rect x={480} y={818} width={120} height={12} rx={4} fill="#050302" />
+        {/* the glow of the gold already inside, through the slot */}
+        <Glow id="ml-glint" x={SLOT.x} y={SLOT.y} rx={60 + 14 * inBox} ry={18 + 3 * inBox} opacity={0.12 * inBox} />
+        {GIFTS.map((g, i) => {
+          if (t.lb < g.k - 0.45 || t.lb > g.k + 1.2) return null;
+          // the hand comes in (whip), lets go at +0.12, goes back from +0.45
+          const come = whip((t.lb - g.k) * 14.516, 0.5, 6);
+          const go = easeInOut(inv(0.45, 1.0, t.lb - g.k));
+          const reach = (1 - come + go) * 620;
+          const ix = SLOT.x - g.dir * reach;
+          const hx = ix - g.dir * PINCH_OFF[0];
+          const iy = g.y + PINCH_OFF[1];
+          const fall = clamp((t.lb - g.k - 0.12) / 0.43);
+          const gx = lerp(ix, SLOT.x, easeOut(fall));
+          const gy = lerp(iy, SLOT.y - 4, fall * fall);
+          const glint = t.lb >= g.k + 0.55 ? Math.exp(-(t.lb - g.k - 0.55) * 7) : 0;
+          return (
+            <g key={i}>
+              <g transform={`translate(${hx.toFixed(1)} ${g.y.toFixed(1)}) scale(${g.dir * HAND_K} ${HAND_K}) rotate(${HAND_ROT})`}>
+                <Hand skin={g.skin} sleeve={g.sleeve} cuff={g.cuff} pinch={1 - 0.7 * clamp((t.lb - g.k - 0.08) / 0.12)} />
+              </g>
+              {fall < 1 ? (
+                <g transform={`translate(${gx.toFixed(1)} ${gy.toFixed(1)})`}>
+                  <GiftShape what={g.what} spin={20 * g.dir + 160 * fall * g.dir} />
+                </g>
+              ) : null}
+              {glint > 0.02 ? (
+                <g opacity={glint}>
+                  <Glow id="ml-glint" x={SLOT.x} y={SLOT.y} rx={150} ry={70} />
+                  <path d={`M ${SLOT.x - 70} ${SLOT.y} L ${SLOT.x + 70} ${SLOT.y} M ${SLOT.x} ${SLOT.y - 50} L ${SLOT.x} ${SLOT.y + 30}`} stroke="#fff6dc" strokeWidth={3} />
+                </g>
+              ) : null}
+            </g>
+          );
         })}
-        {/* the delegation behind him */}
-        {[1, 2, 3].map((i) => {
-          const c = Math.max(0, climbed - i * 1.4);
-          const wi = walkPose(c / 2, 40, 18);
-          return <Person key={i} {...OTHER} x={260 + c * 70 - 20 * i} y={1500 - c * rise - 104 * S + 10} s={S} hat={i === 2 ? "none" : "songkok"} dress="suit" footN={wi.footN} footF={wi.footF} armN={wi.armN} armF={wi.armF} />;
-        })}
-        <Person {...TUNKU} x={x} y={y - 104 * S + 10} s={S} hat="songkok" dress="suit" lean={6} footN={w.footN} footF={w.footF} armN={w.armN} armF={w.armF} light={[0.4, -1]} rimW={2.8} />
       </View>
     </g>
   );
@@ -179,37 +203,40 @@ const Platform: React.FC<{ x: number; y: number; k: number; fill: string }> = ({
     <rect x={180} y={-300} width={10} height={240} fill={fill} />
   </g>
 );
-const field: Shot = (t) => {
-  const H = 720;
+// ------------------------------------------------------------------ 128 his face: the announcement
+// Sixth version: after the hands, his face, 53, in baju and songkok, his mouth open on the word;
+// his raised hand comes up beside him; the field's daylight behind.
+const RaisedHand: React.FC<{ skin: string; sleeve: string }> = ({ skin, sleeve }) => {
+  const fingers = [
+    [-33, 88],
+    [-11, 104],
+    [11, 100],
+    [33, 84],
+  ];
   return (
     <g>
-      <Sky id="ml-sky2" stops={DAY} y1={H + 2} />
-      <View cam={camAt(t.u, [540, 960, 1.0], [540, 920, 1.12])}>
-        <Sea id="ml-sea2" y={H} top="#a9c3d3" bottom="#5d86a6" s={t.s} drift={0.6} glintX={800} n={30} />
-        {[-80, 60, 1000, 1140].map((x, i) => (
-          <Palm key={x} x={x} y={H + 120} h={420 + 50 * hash(i)} lean={i < 2 ? 16 : -16} seed={i + 90} fill="#142018" sway={t.s / 100} />
-        ))}
-        {[0, 1].map((i) => (
-          <Egret key={i} x={300 + i * 200 + t.b * 6} y={420 + 30 * i} s={0.9} flap={t.b * 0.8 + i * 0.4} color="#f4f6f8" />
-        ))}
-        <rect x={-300} y={H + 100} width={1700} height={1200} fill="#4f6a3a" />
-        <Platform x={540} y={H + 230} k={0.9} fill="#1a1f19" />
-        <Person {...TUNKU} x={540} y={H + 230 - 54 - 104 * 0.55} s={0.55} hat="songkok" dress="suit" armN={{ a: 150, b: 10 }} light={[0.6, -0.8]} rimW={1.4} />
-        <Crowd y0={H + 260} rows={11} s0={0.45} s1={2.6} seed={13} raise={0.25 + 0.25 * Math.sin(t.b * 0.5)} fill="#0e120d" far="#1c2419" wave={t.b * 0.4} hats={0.65} />
-      </View>
+      {/* the loose sleeve of the baju, widening to the elbow, lit from the left */}
+      <path d="M -50 16 L 50 16 L 92 640 L -64 640 Z" fill={sleeve} />
+      <path d="M -50 16 L 50 16 L 92 640 L -64 640 Z" fill="url(#ml-sleeve)" />
+      <path d="M -10 60 L 6 600 M 22 80 L 50 560" stroke="#000" strokeOpacity={0.12} strokeWidth={6} fill="none" />
+      <rect x={-50} y={16} width={100} height={18} fill="#c99a3c" />
+      {fingers.map(([x, h]) => (
+        <rect key={x} x={x - 10} y={-96 - h} width={20} height={h + 20} rx={10} fill={skin} />
+      ))}
+      <path d="M -46 18 C -50 -30 -48 -70 -44 -100 L 44 -100 C 48 -70 50 -30 46 18 Z" fill={skin} />
+      <path d="M -40 -4 C -62 -28 -82 -58 -90 -84 C -94 -98 -78 -104 -72 -92 C -62 -74 -52 -58 -38 -46 Z" fill={skin} />
+      <path d="M -46 18 C -50 -30 -48 -70 -44 -100 L 44 -100 C 48 -70 50 -30 46 18 Z" fill="url(#kit-shade)" />
+      <path d="M 44 -100 C 48 -70 50 -30 46 18" stroke="#f3c978" strokeWidth={4} fill="none" opacity={0.85} />
     </g>
   );
 };
-
-// ------------------------------------------------------------------ 476 on the platform
-const platform: Shot = (t) => {
-  const S = 3.6;
-  const up = easeOut(inv(6.5, 7.2, t.lb)); // the hand goes up with the announcement (caption at 483)
-  const talk = Math.sin(t.s * 0.3) * (1 - up);
+const face: Shot = (t) => {
+  const up = whip(t.lb * 14.516, 0.8, 7);
+  const call = easeOut(inv(0.2, 0.7, t.lb));
   return (
     <g>
       <Sky
-        id="ml-sky3"
+        id="ml-sky6"
         stops={[
           [0, "#2f66a8"],
           [0.7, "#93bbdc"],
@@ -217,17 +244,24 @@ const platform: Shot = (t) => {
         ]}
       />
       <defs>
-        <Rad id="ml-sun3" color="#fff8e0" mid={0.25} />
+        <Rad id="ml-sun6" color="#fff8e0" mid={0.25} />
+        <linearGradient id="ml-sleeve" x1="0" y1="0" x2="1" y2="0">
+          <stop offset={0} stopColor="#fff8e6" stopOpacity={0.25} />
+          <stop offset={0.5} stopColor="#000" stopOpacity={0} />
+          <stop offset={1} stopColor="#000" stopOpacity={0.4} />
+        </linearGradient>
       </defs>
-      <View cam={camAt(t.u, [540, 1000, 1.0], [540, 960, 1.1])}>
-        <Glow id="ml-sun3" x={820} y={360} rx={460} />
-        {/* the platform's roof edge and a microphone, from below */}
-        <rect x={-300} y={180} width={1700} height={50} fill="#101713" />
-        <line x1={700} y1={1500} x2={700} y2={830} stroke="#0a0d0b" strokeWidth={10} />
-        <rect x={680} y={780} width={40} height={64} rx={14} fill="#0a0d0b" />
-        <rect x={-300} y={1500} width={1700} height={600} fill="#101713" />
-        <Person {...TUNKU} x={470} y={1500 - 104 * S} s={S} hat="songkok" dress="suit" lean={-4} head={-8} armN={{ a: lerp(40 + 10 * talk, 162, up), b: lerp(40, 4, up) }} armF={{ a: 10, b: 20 }} light={[0.8, -0.6]} rimW={4.4} />
+      <Glow id="ml-sun6" x={180} y={460} rx={600} />
+      <View cam={camAt(t.u, [560, 980, 1.0], [560, 960, 1.06])}>
+        <rect x={-300} y={1130} width={1700} height={900} fill="#4f6a3a" />
+        <Crowd y0={1120} rows={7} s0={0.6} s1={1.3} seed={41} raise={0.9} fill="#0e120d" far="#1c2419" wave={t.b * 0.5} hats={0.6} />
+        <Face id="ml-face" age="elder" view="three" wear="baju" hat="songkok" expr="open" amount={call} gaze={-0.6} tilt={lerp(0, 6, call)} rim={1} x={500} y={760} s={1.1} />
+        {/* his raised hand, in front of him on the left */}
+        <g transform={`translate(${lerp(230, 190, up).toFixed(1)} ${lerp(1700, 760, up).toFixed(1)}) rotate(-10) scale(1.25)`}>
+          <RaisedHand skin="#a8724c" sleeve="#e8e0cf" />
+        </g>
       </View>
+      <LowFade y0={1060} />
     </g>
   );
 };
@@ -281,4 +315,4 @@ const countdown: Shot = (t) => {
   );
 };
 
-export const MELAKA: Record<string, Shot> = { liner, stairs, pen, field, platform, hands, countdown };
+export const MELAKA: Record<string, Shot> = { donation, pen, hands, face, countdown };

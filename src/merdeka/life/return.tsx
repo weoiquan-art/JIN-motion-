@@ -1,81 +1,20 @@
 import React from "react";
-import { clamp, easeInOut, easeOut, hash, inv, lerp } from "../../postcode/anim.ts";
-import { OTHER, Person, TUNKU, walkPose, walkSpeed } from "../person";
-import { camAt, Crowd, Glow, Palm, Rad, type Shot, Steamer, Train, View } from "./kit";
-import { SIT, Sky, Window } from "./sets";
+import { clamp, easeInOut, hash, inv, lerp } from "../../postcode/anim.ts";
+import { Face } from "../face";
+import { OTHER, Person, TUNKU } from "../person";
+import { camAt, Glow, Lin, LowFade, Palm, Rad, type Shot, View } from "./kit";
+import { SIT, Window } from "./sets";
 
-// 1946–1951 (Wikipedia, "Tunku Abdul Rahman"; Perdana for "finally qualified" in 1949). At the end
-// of 1946, at 43, he goes back to London to study law; he passes his exams and in January 1949
-// sails home and is met at Penang by his wife, children and friends (the exam room is an
-// inference). 1951: Abdul Razak comes to his house to ask him to lead UMNO; he declines, says
-// Razak is better qualified, and finally agrees; the assembly votes for him, 57 to 11 (these
-// paragraphs are tagged "citation needed" on Wikipedia: weak, see the case notes).
-//   276 train   a London station: the train comes in, he steps down with his case
-//   284 exam    the exam hall from above: rows of desks, him among them
-//   296 penang  the ship at Penang: he comes down the gangway to his family
-//   308 razak   his front room at night: Razak asks
-//   316 refuse  he shakes his head, points at Razak; a long pause; he nods
-//   328 hall    the assembly: a hall of raised hands
-
-// ------------------------------------------------------------------ 276 the train into London
-const train: Shot = (t) => {
-  const stop = easeOut(clamp(t.lb / 4));
-  const trainX = lerp(1300, -120, stop);
-  const plat = 1300;
-  const off = easeInOut(inv(4.4, 6, t.lb));
-  const S = 1.9;
-  const step = Math.max(0, t.lb - 5.6) * 0.5;
-  const w = walkPose(step, 44, 10);
-  return (
-    <g>
-      <Sky
-        id="rt-sky"
-        stops={[
-          [0, "#3c4458"],
-          [1, "#8d93a0"],
-        ]}
-      />
-      <View cam={camAt(t.u, [560, 980, 1.0], [480, 1000, 1.1])}>
-        {/* the station's roof: iron arches and glass */}
-        {Array.from({ length: 7 }).map((_, i) => (
-          <path key={i} d={`M ${-300 + i * 300} 1100 Q ${-150 + i * 300} 260 ${i * 300} 1100`} stroke="#22262f" strokeWidth={10} fill="none" />
-        ))}
-        <path d="M -300 380 Q 540 40 1400 380 L 1400 300 Q 540 -40 -300 300 Z" fill="#22262f" />
-        {Array.from({ length: 16 }).map((_, i) => (
-          <line key={i} x1={-300 + i * 110} y1={160} x2={-300 + i * 110} y2={1100} stroke="#22262f" strokeWidth={2} opacity={0.5} />
-        ))}
-        {/* steam hanging under the roof */}
-        {Array.from({ length: 10 }).map((_, i) => (
-          <ellipse key={i} cx={trainX + 60 + i * 120 + 30 * Math.sin(t.s * 0.04 + i)} cy={600 - 30 * i * (1 - stop)} rx={160 + 40 * hash(i)} ry={90} fill="#e4e6ec" opacity={0.18 + 0.1 * (1 - stop)} />
-        ))}
-        <Train x={trainX} y={plat - 40} s={1.1} fill="#12141a" lit={0.5} steam={t.b * 0.7} steamC="#dfe2e8" coaches={3} />
-        {/* the platform in front of the wheels */}
-        <rect x={-300} y={plat - 40} width={1700} height={900} fill="#1a1c22" />
-        <rect x={-300} y={plat - 40} width={1700} height={6} fill="#c9c2b0" opacity={0.6} />
-        {/* him, stepping down from the carriage with his case */}
-        {off > 0 ? (
-          <Person
-            {...TUNKU}
-            x={680 - step * walkSpeed(44) * S}
-            y={lerp(plat - 104 * S - 70, plat - 40 - 104 * S, off) - (step > 0 ? w.bob : 0)}
-            s={S}
-            face={-1}
-            hat="none"
-            dress="coat"
-            footN={step > 0 ? w.footN : undefined}
-            footF={step > 0 ? w.footF : undefined}
-            armN={{ a: 4, b: 6 }}
-            armF={{ a: -6, b: 10 }}
-            holdN={(f) => <rect x={-30} y={4} width={60} height={42} rx={6} fill={f} />}
-            light={[1, -0.6]}
-            rimW={3}
-            opacity={clamp(off * 3)}
-          />
-        ) : null}
-      </View>
-    </g>
-  );
-};
+// 1949–1951 (Wikipedia, "Tunku Abdul Rahman"; Perdana for "finally qualified" in 1949; the Inner
+// Temple's 2013 list for 1924 and 1949). He passes the Bar in London at 45 (the exam room is an
+// inference). 1951: Abdul Razak comes to his house to ask him to lead UMNO; he declines, says Razak
+// should do it; Razak says he is too young; he agrees (Wikipedia, citing Miller 1959, no page:
+// weak, see the case notes). Sixth version:
+//   76 exam     the exam hall from above; his pen goes down on beat 78
+//   80 relief   his face: the head comes up, the smile grows
+//   84 razak    his front room at night, Razak at the door; he shakes his head, points at Razak
+//   92 refuse   over his shoulder: Razak shakes his head, points at himself
+//   96 nod      his face: a beat, then he nods
 
 // ------------------------------------------------------------------ 284 the exam hall, from above
 const Candidate: React.FC<{ x: number; y: number; k: number; pen: number; gold?: boolean; sit?: number }> = ({ x, y, k, pen, gold, sit = 0 }) => {
@@ -133,69 +72,36 @@ const exam: Shot = (t) => {
   );
 };
 
-// ------------------------------------------------------------------ 296 home: Penang, January 1949
-const penang: Shot = (t) => {
-  const S = 1.5;
-  const quay = 1290;
-  const wl = 1180;
-  const down = easeInOut(inv(1, 7, t.lb));
-  // the gangway: from the deck (680, wl − 70) down to the quay (420, quay)
-  const gx = lerp(700, 430, down);
-  const gy = lerp(wl - 78, quay, down);
-  const walking = t.lb > 1 && t.lb < 7;
-  const w = walkPose((t.lb - 1) * 0.5, 40, 8);
-  const meet = easeInOut(inv(7, 8.5, t.lb));
-  const wave = Math.sin(t.s * 0.5);
+// ------------------------------------------------------------------ 80 his face: relief
+// Sixth version: after the pen goes down, the first close-up of him as a man: 46, glasses, no
+// hat in London; his head comes up and the smile grows, the light from the hall's tall windows.
+const relief: Shot = (t) => {
+  const up = easeInOut(inv(0.15, 1.4, t.lb));
   return (
     <g>
-      <Sky
-        id="rt-sky2"
-        stops={[
-          [0, "#5f86b5"],
-          [0.6, "#c9cfc6"],
-          [1, "#f2d9a6"],
-        ]}
-      />
       <defs>
-        <Rad id="rt-sun" color="#fff3cf" mid={0.25} />
-      </defs>
-      <View cam={camAt(t.u, [560, 1000, 1.0], [470, 1040, 1.12])}>
-        <Glow id="rt-sun" x={200} y={700} rx={500} ry={300} />
-        {/* Penang Hill across the water */}
-        <path d="M -300 900 C -100 760 60 640 220 620 C 380 600 520 700 700 760 C 900 820 1100 860 1400 880 L 1400 960 L -300 960 Z" fill="#6f7f8f" opacity={0.8} />
-        <rect x={-300} y={940} width={1700} height={400} fill="#8fa0ad" />
-        {[-120, 40, 160, 1180, 1300].map((x, i) => (
-          <Palm key={x} x={x} y={quay + 4} h={420 + 60 * hash(i)} lean={i % 2 ? -20 : 18} seed={i + 60} fill="#1b222c" sway={t.s / 100} />
-        ))}
-        {/* the ship alongside, its gangway down to the quay */}
-        <Steamer x={520} y={wl} s={1.05} fill="#1b222c" deck="#e8d6a8" lit={0.2} smoke={t.b * 0.4} smokeC="#a9adb6" />
-        <line x1={700} y1={wl - 78} x2={430} y2={quay} stroke="#1b222c" strokeWidth={10} />
-        <line x1={700} y1={wl - 112} x2={430} y2={quay - 34} stroke="#1b222c" strokeWidth={3} />
-        <rect x={-300} y={quay} width={1700} height={700} fill="#2a2f37" />
-        <rect x={-300} y={quay} width={1700} height={5} fill="#e8d6a8" opacity={0.5} />
-        {/* his wife, his children, friends, waving */}
-        <Person {...OTHER} x={250} y={quay - 104 * S * 0.9} s={S * 0.9} face={1} hat="scarf" dress="kurung" armN={{ a: lerp(150, 40, meet) + 14 * wave * (1 - meet), b: 10 }} />
-        <Person {...OTHER} kind="child" x={lerp(330, 380, meet)} y={quay - 68 * S * 0.9} s={S * 0.9} face={1} hat="none" dress="shirt" armN={{ a: lerp(150, 70, meet) - 14 * wave * (1 - meet), b: 6 }} />
-        <Person {...OTHER} kind="child" x={190} y={quay - 68 * S * 0.8} s={S * 0.8} face={1} hat="none" dress="kurung" armN={{ a: 140 + 10 * wave, b: 6 }} />
-        <Person {...OTHER} x={90} y={quay - 104 * S * 0.88} s={S * 0.88} face={1} hat="songkok" dress="baju" armN={{ a: 130 - 10 * wave, b: 10 }} />
-        {/* him, coming down the gangway, a hand up to them */}
-        <Person
-          {...TUNKU}
-          x={gx}
-          y={gy - 104 * S - (walking ? w.bob : 0)}
-          s={S}
-          face={-1}
-          hat="songkok"
-          dress="suit"
-          lean={walking ? 4 : 0}
-          footN={walking ? w.footN : undefined}
-          footF={walking ? w.footF : undefined}
-          armN={{ a: lerp(140, 30, meet), b: 10 }}
-          armF={walking ? w.armF : { a: -4, b: 10 }}
-          light={[-0.8, -0.6]}
-          rimW={2.6}
+        <Lin
+          id="rt-hall"
+          stops={[
+            [0, "#2c2a2a"],
+            [0.5, "#4b4540"],
+            [1, "#1a1715"],
+          ]}
         />
+        <Rad id="rt-shaft" color="#fff1d0" mid={0.3} />
+      </defs>
+      <rect x={0} y={0} width={1080} height={1920} fill="url(#rt-hall)" />
+      {/* the tall windows of the hall behind him, out of focus */}
+      {[110, 330, 880].map((x, i) => (
+        <g key={x} opacity={0.5}>
+          <path d={`M ${x} 1100 L ${x} 420 Q ${x + 70} 330 ${x + 140} 420 L ${x + 140} 1100 Z`} fill="#e9dcc0" opacity={0.35 + 0.1 * i} style={{ filter: "blur(10px)" }} />
+        </g>
+      ))}
+      <Glow id="rt-shaft" x={300} y={700} rx={620} ry={760} opacity={0.35 + 0.25 * up} />
+      <View cam={camAt(t.u, [560, 980, 1.0], [560, 960, 1.07])}>
+        <Face id="rt-relief" age="older" view="three" wear="suit" hat="none" glasses expr="smile" amount={lerp(0.1, 1, up)} gaze={lerp(-0.2, -0.75, up)} tilt={lerp(-9, 4, up)} rim={0.9} x={470} y={700 - 18 * up} s={1.3} />
       </View>
+      <LowFade y0={1120} />
     </g>
   );
 };
@@ -226,83 +132,108 @@ const ARMCHAIR = (x: number, y: number, k: number, dir: number) => (
   </g>
 );
 
-const twoChairs = (t: { s: number; lb: number }, me: Partial<React.ComponentProps<typeof Person>>, him: Partial<React.ComponentProps<typeof Person>>, S: number) => {
-  const hy = 1300 - 58 * S;
-  return (
-    <>
-      <FrontRoom s={t.s} />
-      {ARMCHAIR(250, hy, S, 1)}
-      {ARMCHAIR(830, hy, S, -1)}
-      <Person {...OTHER} {...SIT} x={830} y={hy} s={S} face={-1} hat="songkok" dress="suit" {...him} />
-      <Person {...TUNKU} {...SIT} x={250} y={hy} s={S} hat="songkok" dress="baju" light={[1, -0.3]} rimW={3} {...me} />
-    </>
-  );
-};
+/** The front door, open on the night, on the right of the room; Razak standing in it. */
+const DOOR = { x0: 760, x1: 960, y0: 640, y1: 1300 };
+const Doorway: React.FC<{ s: number }> = ({ s }) => (
+  <g>
+    <rect x={DOOR.x0 - 16} y={DOOR.y0 - 16} width={DOOR.x1 - DOOR.x0 + 32} height={DOOR.y1 - DOOR.y0 + 16} fill="#0c0805" />
+    <rect x={DOOR.x0} y={DOOR.y0} width={DOOR.x1 - DOOR.x0} height={DOOR.y1 - DOOR.y0} fill="#0f1830" />
+    <Palm x={DOOR.x0 + 140} y={DOOR.y1 - 40} h={420} lean={-12} seed={73} fill="#060912" sway={s / 120} />
+    <rect x={DOOR.x0} y={DOOR.y1 - 60} width={DOOR.x1 - DOOR.x0} height={60} fill="#0a0d16" />
+    {/* the door itself, swung open against the wall */}
+    <path d={`M ${DOOR.x0} ${DOOR.y0} L ${DOOR.x0 - 70} ${DOOR.y0 + 30} L ${DOOR.x0 - 70} ${DOOR.y1 - 10} L ${DOOR.x0} ${DOOR.y1} Z`} fill="#140e09" />
+  </g>
+);
+const RAZAK_X = 860;
+const razakAt = (S: number) => DOOR.y1 - 104 * S;
 
 const razak: Shot = (t) => {
+  // Razak at the door asks (beats 0–4); he shakes his head (4.2–5.6) and points at Razak (from 5.8)
   const S = 2.2;
-  const talk = Math.sin(t.s * 0.35);
+  const talk = t.lb < 4 ? Math.sin(t.s * 0.35) : 0;
+  const shake = t.lb > 4.2 && t.lb < 5.6 ? Math.cos((t.lb - 4.2) * Math.PI * 3) : 1;
+  const point = easeInOut(inv(5.8, 6.4, t.lb));
+  const hy = 1300 - 58 * S;
   return (
     <g>
       <defs>
         <Rad id="rt-lamp" color="#ffcf87" mid={0.35} />
       </defs>
-      <View cam={camAt(t.u, [540, 1000, 1.0], [560, 1010, 1.08])}>
-        {twoChairs(t, { lean: -6, head: 6, armN: { a: 30, b: 40 }, armF: { a: 24, b: 50 } }, { lean: 22, head: 4 + 4 * talk, armN: { a: 40 + 16 * talk, b: 40 - 10 * talk }, armF: { a: 30, b: 60 } }, S)}
+      <View cam={camAt(t.u, [540, 1000, 1.15], [540, 990, 1.25])}>
+        <FrontRoom s={t.s} />
+        <Doorway s={t.s} />
+        {ARMCHAIR(250, hy, S, 1)}
+        <Person {...OTHER} x={RAZAK_X} y={razakAt(S)} s={S} face={-1} hat="songkok" dress="suit" lean={6} head={4 + 4 * talk} armN={{ a: 30 + 22 * Math.max(0, talk), b: 50 - 14 * talk }} armF={{ a: 18, b: 30 }} />
+        <Person
+          {...TUNKU}
+          {...SIT}
+          x={250}
+          y={hy}
+          s={S}
+          hat="songkok"
+          dress="baju"
+          lean={lerp(-4, 12, point)}
+          head={6}
+          turnHead={lerp(0.55, 1, (shake + 1) / 2)}
+          armN={{ a: lerp(30, 86, point), b: lerp(40, 4, point) }}
+          armF={{ a: 24, b: 50 }}
+          light={[1, -0.3]}
+          rimW={3}
+        />
       </View>
     </g>
   );
 };
 
 const refuse: Shot = (t) => {
-  const S = 2.6;
-  // he shakes his head (beats 0.5–2.5), points at Razak (3–6), a long pause, then nods (9.5–11)
-  const shake = t.lb > 0.5 && t.lb < 2.5 ? Math.cos((t.lb - 0.5) * Math.PI * 3) : 1;
-  const turnHead = lerp(0.55, 1, (shake + 1) / 2);
-  const point = easeInOut(inv(3, 3.8, t.lb)) * (1 - easeInOut(inv(5.6, 6.6, t.lb)));
-  const nod = t.lb > 9.5 && t.lb < 11.5 ? Math.max(0, Math.sin((t.lb - 9.5) * Math.PI * 2)) : 0;
+  // closer on Razak in the doorway, over his shoulder (out of focus on the left): Razak shakes his
+  // head (beats 0.2–1.8), then puts his hand on his chest, "me? too young" (from 2)
+  const S = 2.2;
+  const shake = t.lb > 0.2 && t.lb < 1.8 ? Math.cos((t.lb - 0.2) * Math.PI * 3) : 1;
+  const self = easeInOut(inv(2, 2.5, t.lb));
+  return (
+    <g>
+      <defs>
+        <Rad id="rt-lamp" color="#ffcf87" mid={0.35} />
+        <filter id="rt-soft" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
+      </defs>
+      <View cam={camAt(t.u, [820, 1010, 1.7], [835, 1000, 1.8])}>
+        <FrontRoom s={t.s} />
+        <Doorway s={t.s} />
+        <Person {...OTHER} x={RAZAK_X} y={razakAt(S)} s={S} face={-1} hat="songkok" dress="suit" lean={4} head={6} turnHead={lerp(0.55, 1, (shake + 1) / 2)} armN={{ a: lerp(14, 4, self), b: lerp(20, 140, self) }} armF={{ a: 12, b: 20 }} />
+      </View>
+      {/* his shoulder and head from behind, close, on the left */}
+      <g filter="url(#rt-soft)">
+        <path d="M -60 1920 L -60 1330 C -20 1210 120 1170 230 1190 C 330 1210 380 1300 390 1420 L 420 1920 Z" fill="#05070d" />
+        <ellipse cx={150} cy={1010} rx={140} ry={160} fill="#05070d" />
+        <path d="M 30 930 L 40 800 L 262 790 L 270 920 Z" fill="#05070d" />
+        <path d="M 262 790 L 270 920 C 290 980 290 1060 270 1120" stroke="#f3c978" strokeWidth={5} fill="none" opacity={0.75} />
+        <path d="M 230 1190 C 330 1210 380 1300 390 1420" stroke="#f3c978" strokeWidth={5} fill="none" opacity={0.75} />
+      </g>
+    </g>
+  );
+};
+
+// ------------------------------------------------------------------ 96 his face: he nods
+const nod: Shot = (t) => {
+  // he holds for a beat, then nods on beat 1, and again, smaller, on beat 2
+  const dip = (k: number, depth: number) => (t.lb >= k ? Math.sin(Math.PI * clamp((t.lb - k) / 0.7)) * depth : 0);
+  const tilt = -2 - dip(1, 9) - dip(2, 6);
   return (
     <g>
       <defs>
         <Rad id="rt-lamp" color="#ffcf87" mid={0.35} />
       </defs>
-      <View cam={camAt(t.u, [520, 960, 1.18], [500, 950, 1.26])}>
-        {twoChairs(
-          t,
-          { lean: lerp(-4, 14, point), head: 4 + 16 * nod, turnHead, armN: { a: lerp(30, 84, point), b: lerp(40, 4, point) }, armF: { a: 24, b: 50 } },
-          { lean: 18, head: 6, armN: { a: 30, b: 50 }, armF: { a: 26, b: 56 } },
-          S,
-        )}
+      <rect x={0} y={0} width={1080} height={1920} fill="#140e0a" />
+      <Glow id="rt-lamp" x={260} y={640} rx={700} ry={620} opacity={0.8} />
+      <View cam={camAt(t.u, [560, 980, 1.0], [560, 970, 1.06])}>
+        <Face id="rt-nod" age="older" view="three" wear="baju" hat="songkok" expr="set" amount={0.7} gaze={-0.85} tilt={tilt} rim={1} x={440} y={770} s={1.12} />
       </View>
+      <LowFade y0={1100} />
     </g>
   );
 };
 
-// ------------------------------------------------------------------ 328 the assembly: raised hands
-const hall: Shot = (t) => {
-  const raise = easeOut(inv(1, 7, t.lb));
-  return (
-    <g>
-      <defs>
-        <Rad id="rt-stage" color="#ffe0a3" mid={0.35} />
-      </defs>
-      <View cam={camAt(t.u, [540, 900, 1.0], [540, 860, 1.12])}>
-        <rect x={-300} y={-300} width={1700} height={2600} fill="#1a1612" />
-        {/* the stage and the table, lit */}
-        <Glow id="rt-stage" x={540} y={600} rx={700} ry={420} />
-        <rect x={120} y={420} width={840} height={80} fill="#3c2f22" opacity={0.6} />
-        <rect x={200} y={700} width={680} height={20} fill="#0e0b08" />
-        <rect x={200} y={720} width={680} height={60} fill="#0e0b08" opacity={0.8} />
-        {[300, 400, 680, 780].map((x) => (
-          <Person key={x} {...OTHER} {...SIT} x={x} y={700 - 4} s={0.95} face={x < 540 ? 1 : -1} hat="songkok" dress="baju" />
-        ))}
-        <Person {...TUNKU} x={540} y={720 - 104 * 1.05} s={1.05} hat="songkok" dress="baju" armN={{ a: lerp(10, 60, raise), b: 30 }} light={[0, -1]} rimW={2} />
-        <rect x={-300} y={780} width={1700} height={30} fill="#0e0b08" />
-        {/* the floor of the hall: rows of members from behind, hands going up */}
-        <Crowd y0={860} rows={9} s0={0.9} s1={2.6} seed={5} raise={raise} fill="#07080b" far="#121318" wave={t.b * 0.3} hats={0.7} />
-      </View>
-    </g>
-  );
-};
-
-export const RETURN: Record<string, Shot> = { train, exam, penang, razak, refuse, hall };
+export const RETURN: Record<string, Shot> = { exam, relief, razak, refuse, nod };

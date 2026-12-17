@@ -28,6 +28,8 @@ export type FaceProps = {
   age: Age;
   view: View;
   expr?: Expr;
+  /** how far the expression goes: 0 (calm) … 1 (the default), for an expression that grows */
+  amount?: number;
   hat?: Headwear;
   glasses?: boolean;
   wear?: Wear;
@@ -171,9 +173,9 @@ const Three: React.FC<Required<Omit<FaceProps, "x" | "y" | "s">>> = (p) => {
   const b = BUILD[p.age];
   const { id } = p;
   const k = b.chin / 305;
-  const open = p.expr === "open" ? 1 : 0;
-  const smile = p.expr === "smile" ? 1 : 0;
-  const set = p.expr === "set" ? 1 : 0;
+  const open = p.expr === "open" ? p.amount : 0;
+  const smile = p.expr === "smile" ? p.amount : 0;
+  const set = p.expr === "set" ? p.amount : 0;
   const drop = 30 * open;
   // below the eyes the face is shorter when young (k)
   const Yk = ([x, y]: Pt): Pt => [x, y > 0 ? y * k : y];
@@ -731,9 +733,9 @@ const Side: React.FC<Required<Omit<FaceProps, "x" | "y" | "s">>> = (p) => {
   const b = BUILD[p.age];
   const { id } = p;
   const k = b.chin / 305;
-  const open = p.expr === "open" ? 1 : 0;
-  const smile = p.expr === "smile" ? 1 : 0;
-  const set = p.expr === "set" ? 1 : 0;
+  const open = p.expr === "open" ? p.amount : 0;
+  const smile = p.expr === "smile" ? p.amount : 0;
+  const set = p.expr === "set" ? p.amount : 0;
   // the jaw turns about the joint in front of the ear when the mouth opens
   const pivot: Pt = [196, 70];
   const jawA = (-10 * open * Math.PI) / 180;
@@ -1055,6 +1057,7 @@ const SideBaju: React.FC<{ id: string; shoulders: string }> = ({ id, shoulders }
 export const Face: React.FC<FaceProps> = ({ x = 0, y = 0, s = 1, ...rest }) => {
   const p: Required<Omit<FaceProps, "x" | "y" | "s">> = {
     expr: "calm",
+    amount: 1,
     hat: DEFAULT_HAT[rest.age],
     glasses: DEFAULT_GLASSES[rest.age],
     wear: "none",
