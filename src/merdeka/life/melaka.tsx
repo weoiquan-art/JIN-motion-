@@ -75,7 +75,7 @@ const GiftShape: React.FC<{ what: Gift; spin: number }> = ({ what, spin }) => {
 
 const donation: Shot = (t) => {
   const bow = easeInOut(inv(7, 7.6, t.lb));
-  const inBox = GIFTS.filter((g) => t.lb >= g.k + 0.55).length;
+  const inBox = GIFTS.filter((g) => t.lb >= g.k + 0.5).length;
   return (
     <g>
       <defs>
@@ -110,10 +110,11 @@ const donation: Shot = (t) => {
           const ix = SLOT.x - g.dir * reach;
           const hx = ix - g.dir * PINCH_OFF[0];
           const iy = g.y + PINCH_OFF[1];
-          const fall = clamp((t.lb - g.k - 0.12) / 0.43);
+          // it lands on the off-beat (k + 0.5): the clink in the mix
+          const fall = clamp((t.lb - g.k - 0.12) / 0.38);
           const gx = lerp(ix, SLOT.x, easeOut(fall));
           const gy = lerp(iy, SLOT.y - 4, fall * fall);
-          const glint = t.lb >= g.k + 0.55 ? Math.exp(-(t.lb - g.k - 0.55) * 7) : 0;
+          const glint = t.lb >= g.k + 0.5 ? Math.exp(-(t.lb - g.k - 0.5) * 7) : 0;
           return (
             <g key={i}>
               <g transform={`translate(${hx.toFixed(1)} ${g.y.toFixed(1)}) scale(${g.dir * HAND_K} ${HAND_K}) rotate(${HAND_ROT})`}>

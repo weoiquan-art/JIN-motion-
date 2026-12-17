@@ -175,11 +175,14 @@ const lamp: Shot = (t) => {
   const hy = 1130;
   const top = hy + DESK_TOP * S;
   const floor = hy + SIT_FLOOR * S;
-  // sixth version: a book lands on the pile every beat (two there at the start, ten by beat 7);
-  // on the song's kick-out (beat 8) his head goes down and stays down
-  const nb = Math.min(10, 2 + Math.floor(t.lb + 0.02));
-  const drop = 1 - easeIn(clamp((t.lb - Math.floor(t.lb)) / 0.22));
-  const fresh = t.lb < 8.02 && nb > 2 ? drop : 0;
+  // sixth version: a book lands on the pile on every beat, 1 to 7 (two there at the start, nine
+  // by beat 7), each dropping over the last fifth of the beat before, so it hits on the beat (the
+  // thud in the mix); on the song's kick-out (beat 8) his head goes down and stays down
+  const landed = Math.min(9, 2 + Math.max(0, Math.floor(t.lb)));
+  const frac = t.lb - Math.floor(t.lb);
+  const dropping = t.lb >= 0 && t.lb < 7 && frac >= 0.78;
+  const nb = landed + (dropping ? 1 : 0);
+  const fresh = dropping ? 1 - easeIn((frac - 0.78) / 0.22) : 0;
   const down = easeOut(inv(8, 8.45, t.lb));
   const rub = Math.sin(inv(4.5, 6.5, t.lb) * Math.PI);
   let yy = 0;

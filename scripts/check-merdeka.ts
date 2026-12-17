@@ -1,18 +1,18 @@
-// Self-check for the Merdeka film (fifth version):
+// Self-check for the Merdeka film (sixth version):
 //   npm run check:merdeka                     → out/merdeka.mp4
 //   npm run check:merdeka -- public/audio/merdeka.wav   (sound only)
 //  [1] loudness and true peak (−14 LUFS, ≤ −1.5 dBTP)
-//  [2] the song's beat in the film, where the song plays open (1920 to the night of 8 December
-//      1941, the election, 1956 to the cut, after the last drop), and the song's hit on each
-//      splice (beat.ts SPLICES) that falls where it plays open; the others are under a low-pass
-//      and are listed as not measurable
-//  [3] the two drops: beat 52 (the ship) and 632 (the crescent)
+//  [2] the song's beat in the film where it plays open: from the first frame to the cut into the
+//      real film, but for its two kick-outs (beats 40–43, 72–75) and its silent bar (152–155);
+//      after the last drop. The song plays once through, film bar n on song bar n (beat.ts
+//      SONG_BARS), so there should be no splices; any there are, are checked as before
+//  [3] the three drops: beat 44 (the college gate), 156 (the walk onto the stage), 256 (the crescent)
 //  [4] the archive where the timeline puts it: nothing of it before the cut into the real film
 //      (JIN: his voice must not be heard early), his first word 0.15 s after the cut (piece A),
 //      then piece B: his third phrase, his last line, the cheer and the seven "Merdeka!" exactly
 //      where 1957 put them (unbroken; how far each shout is from a beat)
 //  [5] his voice over the music and the build (voice band 800 Hz–3 kHz)
-//  [6] the build: the music and the build louder bar by bar, then silent from beat 628
+//  [6] the build: the music and the build louder bar by bar, then silent from beat 252
 //  [7] picture: each planned cut, each shout's punch and the drop show on their frames
 //  [8] the sounds of his life (made in the mix script or CC0) against the music under them
 // Stems from `npm run audio:merdeka` (public/merdeka/stems/, not committed).
@@ -144,9 +144,10 @@ const cutoffAt = (t: number) => {
 const musicRatio = onsetRatio(music, SR);
 console.log("\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (60/124 s), where it plays open");
 for (const [name, b0, b1] of [
-  ["1920 to 8 Dec 1941", B.ship, B.quiet1 - 1],
-  ["the election", B.seats, B.quiet2 - 1],
-  ["1956 to the cut", B.liner, B.match - 2],
+  ["the window to the lamp", 1, B.kick1],
+  ["the gate to 1941", B.gate, B.black],
+  ["1949 to the last days", B.exam, B.quiet],
+  ["the walk to the cut", B.walk, B.match - 1],
   ["after the last drop", B.drop, B.end - 4],
 ] as const) {
   const offs: number[] = [];
@@ -160,7 +161,7 @@ for (const [name, b0, b1] of [
   console.log(`  ${name.padEnd(20)} beats ${b0}–${b1}: ${offs.length} attacks, median ${sgn(med)} ms, 10–90 % ${sgn(offs[Math.floor(offs.length * 0.1)])} … ${sgn(offs[Math.floor(offs.length * 0.9)])} ms`);
   if (!(Math.abs(med) <= 8)) fail(`song off the film's beat ${name}`);
 }
-console.log("  splices (the song's hit on the bar line after each; a 6 ms crossfade ends 2 ms before it):");
+console.log(SPLICES.length ? "  splices (the song's hit on the bar line after each; a 6 ms crossfade ends 2 ms before it):" : "  splices: none (the song plays once through, bar for bar)");
 for (const b of SPLICES) {
   const t = tOf(b);
   const hz = cutoffAt(t);
@@ -174,8 +175,8 @@ for (const b of SPLICES) {
   if (Math.abs(a.ms - t * 1000) > 10 || a.db < 8) fail(`splice at beat ${b}: no hit on the bar line`);
 }
 
-console.log("\n[3] Drop / The two drops");
-for (const b of [B.ship, B.drop]) {
+console.log("\n[3] Drop / The three drops");
+for (const b of [B.gate, B.walk, B.drop]) {
   const a = attackNear(musicRatio, tOf(b) * 1000, 40);
   console.log(`  beat ${b} at ${fmt(tOf(b), 3)} s: the song's hit ${sgn(a.ms - tOf(b) * 1000)} ms (${fmt(a.db)} dB)`);
   if (Math.abs(a.ms - tOf(b) * 1000) > 10) fail(`drop on beat ${b} off by ${fmt(a.ms - tOf(b) * 1000)} ms`);

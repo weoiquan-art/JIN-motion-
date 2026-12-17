@@ -39,7 +39,7 @@ const Candidate: React.FC<{ x: number; y: number; k: number; pen: number; gold?:
 
 const exam: Shot = (t) => {
   // sixth version, 4 beats: the camera comes down to him; his pen goes down on beat 2 (film beat 78)
-  const done = easeInOut(inv(1.75, 2.15, t.lb));
+  const done = easeInOut(inv(1.6, 2, t.lb));
   const pace = (t.lb / 12) * 1.6;
   return (
     <g>
