@@ -14,7 +14,7 @@ import { VOYAGE } from "../life/voyage";
 import { WAR } from "../life/war";
 import { Serif } from "../parts";
 import { C } from "../style.ts";
-import { B, CAPTIONS, dateOfDays, daysAt, SHOTS } from "../timeline.ts";
+import { B, CAPTIONS, dateOfDays, daysAt, SHOTS, YEARS } from "../timeline.ts";
 
 // The opening and his life (beats 0–516), fifth version. JIN: in every event Tunku himself is the
 // centre of the picture, seen in the third person doing what he did; each scene told by his
@@ -80,6 +80,36 @@ const Counter: React.FC<{ s: number; b: number }> = ({ s, b }) => {
   );
 };
 
+// ------------------------------------------------------------------ the year line (sixth version)
+// A small gold year at the top that changes on the cuts (YEARS in timeline.ts); none at the window,
+// the donation (its year is not certain) and the counter. At the exam it rolls from 1924 to 1949.
+const smoother = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
+const YearLine: React.FC<{ s: number; b: number }> = ({ s, b }) => {
+  let k = -1;
+  for (let i = 0; i < YEARS.length; i++) if (s >= at(YEARS[i].at) - 0.75) k = i;
+  const y = k < 0 ? null : YEARS[k];
+  if (!y || y.year === null || s >= at(B.day0)) return null;
+  const pop = whip(s - at(y.at), 0.2, 8);
+  let value = y.year;
+  let rolling = false;
+  if (y.from !== undefined && y.rollTo !== undefined) {
+    const u = clamp((b - y.at) / (y.rollTo - y.at));
+    value = Math.round(lerp(y.from, y.year, smoother(u)));
+    rolling = u > 0 && u < 1;
+  }
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: 132, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, opacity: clamp(pop * 1.3), transform: `translateY(${(1 - pop) * -14}px)` }}>
+      <div style={{ width: 64, height: 2, background: `linear-gradient(90deg, rgba(243,201,120,0), ${C.gold})` }} />
+      <div style={{ filter: rolling ? "blur(1.2px)" : "none", textShadow: "0 2px 12px rgba(0,0,0,0.8)" }}>
+        <Serif size={50} gold weight={800} spacing={6} style={{ fontVariantNumeric: "tabular-nums" }}>
+          {value}
+        </Serif>
+      </div>
+      <div style={{ width: 64, height: 2, background: `linear-gradient(90deg, ${C.gold}, rgba(243,201,120,0))` }} />
+    </div>
+  );
+};
+
 // ------------------------------------------------------------------ the scene
 export const Life: React.FC = () => {
   const s = useCurrentFrame();
@@ -97,6 +127,7 @@ export const Life: React.FC = () => {
       {CAPTIONS.map((c) => (
         <CapCard key={c.id} cap={TEXT.caps[c.id]} s={s} from={at(c.from)} to={at(c.to)} />
       ))}
+      <YearLine s={s} b={b} />
       <Counter s={s} b={b} />
       {/* the last beat: the frame fills with light just before day 0 */}
       <div style={{ position: "absolute", inset: 0, background: "#fff2d6", opacity: 0.55 * easeIn(inv(B.day0 - 0.5, B.day0, b)) }} />

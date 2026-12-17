@@ -227,7 +227,7 @@ const rain: Shot = (t) => {
   const hy = 1140;
   const top = hy + DESK_TOP * S;
   const floor = hy + SIT_FLOOR * S;
-  const page = inv(5, 6.2, t.lb);
+  const page = inv(4, 5.2, t.lb);
   return (
     <g>
       <defs>
@@ -313,10 +313,11 @@ const recall: Shot = (t) => {
   const hy = 1060;
   const floor = hy + 104 * S;
   const tableTop = hy - 6 * S;
-  const read = 1 - easeInOut(inv(5, 6, t.lb));
-  const close = easeIn(inv(6.4, 7.6, t.lb)); // the lid comes down on beat 175.6
+  // sixth version, 4 beats: he reads the telegram, the lid comes down on beat 2 (film beat 62)
+  const read = 1 - easeInOut(inv(0.9, 1.3, t.lb));
+  const close = easeIn(inv(1.4, 2, t.lb));
   const lid = lerp(-100, 0, close);
-  const look = easeInOut(inv(8.5, 10, t.lb));
+  const look = easeInOut(inv(2.6, 3.6, t.lb));
   return (
     <g>
       <View cam={camAt(t.u, [540, 980, 1.0], [520, 960, 1.08])}>

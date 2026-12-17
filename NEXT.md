@@ -108,27 +108,30 @@ Claude 的计划（JIN 选了推荐项，捐首饰选“加”）：
    - `CUES`：给自检用的时间表。
    - `DURATION` = 4,030 帧。
 5. **`Merdeka.tsx` 的 `FLASHES`、`GLOW`，`Drawn.tsx` 的黑框**：先粗略换成第六版的拍点，等新镜头画好再定。
+6. **字卡和年份**（`captions.tsx`、`Life.tsx`）：`CapCard` 在下一个切点那一帧消失（之前 3 帧淡出）；上方金色小字年份 `YearLine` 读 `YEARS`，考场那场 1924 滚到 1949；第 16 拍大“7”出来时年份隐去。
+7. **沿用的旧镜头改了节奏**：
+   - `lamp`：书一拍一本，第 40 拍低头；
+   - `gate`：门在 Drop 上打开，他走出来，镜头上升；
+   - `rain`；
+   - `recall`：第 62 拍合箱；
+   - `exam`：第 78 拍放下笔；
+   - `pen`；
+   - `hands`：手一拍一拍举起；
+   - `countdown`。
+8. **新画的开头三镜**（`life/childhood.tsx`，静帧看过）：
+   - `window`：孩子先看着镜头，再转向窗外的夕阳，下半部压暗让字卡清楚；
+   - `sons`：宫殿大厅，七个儿子，先全景再一拍移一个、数字 1–6；
+   - `seven`：第七个亮起金光，大“7”。
+   - 旧的童年镜头（暗屋、开窗、侧面、过肩、穿过窗口）已删。
 
 ## 下一步（按顺序）
 
-1. **`src/merdeka/captions.tsx`**：
-   - `CapCard` 改成在 `to` 那一帧（下一个切点）正好消失：在 `to` 之前 3 帧淡出。新的一张在切点上弹进来。
-   - 加一个年份组件 `YearLine`，读 `YEARS`：在画面上方，金色小字；考场那场从 1924 滚到 1949，在 `B.exam + 2` 落定。
-   - 放进 `Life.tsx`。
-2. **`src/merdeka/scenes/Life.tsx` 和 `src/merdeka/life/*.tsx`**：按 `SHOTS` 的 id 画镜头。镜头参数 `{b, s, lb, len, u}`：`lb` 是这个镜头开始后的拍数。
-   - **沿用第五版，改节奏**：
-     - `lamp`（`voyage.tsx`）：书一拍一本往上堆（`Books` 的 `n` 随 `lb` 增加）；第 8 拍（片内第 40 拍）他低头。
-     - `gate`（`voyage.tsx`）：只有 8 拍。大门打开，他走出来，镜头往上升。
-     - `rain`（`kedah.tsx`）：8 拍。
-     - `recall`（`kedah.tsx`）：只有 4 拍，箱盖在 `lb` 2（片内第 62 拍）合上。
-     - `exam`（`return.tsx`）：4 拍，俯视考场推近，他在第 2 拍放下笔。
+1. ~~`captions.tsx` 字卡跟切点、年份~~（做完了，见上）。
+2. **`src/merdeka/scenes/Life.tsx` 和 `src/merdeka/life/*.tsx`**：按 `SHOTS` 的 id 画镜头。镜头参数 `{b, s, lb, len, u}`：`lb` 是这个镜头开始后的拍数。还没画的镜头显示带名字的占位框。
+   - **还要改的旧镜头**：
      - `razak`、`refuse`（`return.tsx` 的 `twoChairs`/`FrontRoom`）：第 84 拍拉萨在门口（加一个门），他摇头、指向拉萨；第 92 拍拉萨摇头、指着自己。
      - `seats`（`election.tsx`）：并进 `alliance`。
-     - `pen`、`hands`、`countdown`（`melaka.tsx`）：`hands` 只有 4 拍，手一拍一拍举起。
-   - **新画**：
-     - `window`：用 `childhood.tsx` 的 `Landscape`、`ViewDefs`（要 export）。窗在左边，孩子在右边，四分之三侧脸朝左（`Face age="child" wear="kid"`）。“转过脸”用 `gaze` 从右转到左、`tilt` 抬头来做，光从窗口打到脸上。
-     - `sons`：七个孩子的剪影（`person.tsx` 的 `kind="child"`），数字 1–6。
-     - `seven`：第七个亮起金光，“7”。
+   - **还要新画的**：
      - `spire`：灰色的哥特式尖塔，不画成某一所学院。
      - `searchlights`：第 8 拍起全黑。
      - `relief`：`Face age="older" glasses hat="none" wear="suit" expr="smile"`。

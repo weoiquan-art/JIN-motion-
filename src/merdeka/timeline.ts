@@ -147,6 +147,8 @@ export const CAPTIONS: { id: CapId; from: number; to: number }[] = [
 export const YEARS: { at: number; year: number | null; from?: number; rollTo?: number }[] = [
   { at: B.open, year: null },
   { at: B.sons, year: 1903 },
+  // the seventh son: the big gold "7" takes the top of the picture
+  { at: B.seven, year: null },
   { at: B.england, year: 1920 },
   { at: B.gate, year: 1925 },
   { at: B.rain, year: 1938 },

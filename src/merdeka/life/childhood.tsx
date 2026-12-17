@@ -1,18 +1,22 @@
 import React from "react";
-import { clamp, easeIn, easeInOut, easeOut, hash, inv, lerp } from "../../postcode/anim.ts";
-import { type Joint, Person, TUNKU } from "../person";
-import { camAt, Egret, Glow, Lin, Motes, Palm, Rad, type Shot, type ShotT, View } from "./kit";
+import { clamp, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
+import { Face } from "../face";
+import { SERIF } from "../fonts";
+import { OTHER, Person, TUNKU } from "../person";
+import { C } from "../style.ts";
+import { camAt, Egret, Glow, Lin, Motes, Palm, Rad, type Shot, View } from "./kit";
 
-// The opening (beats 0–52), JIN: begin with his childhood, after 1903, Kedah, the boy Tunku looking
-// out of a window; a whole scene with movement, so the viewer is curious about the child first.
-// No Merdeka, no lectern, no crowd, nothing of independence, in picture or sound.
-// The room and the view are staging (no source describes them); the mosquito net is there because
-// he had malaria often as a child (Wikipedia, "Tunku Abdul Rahman": "frequent bouts of malaria").
-//   0–8    a dark wooden room, light through the shutters' slats; the boy kneels at the window
-//   8      he pushes the shutters open: dusk over the paddy, the song comes in, muffled
-//   20     side shot: his chin on his arms on the sill, his eyes on the egrets
-//   32     over his shoulder: paddy, palms, the hill, egrets; at beat 38 he reaches into the wind
-//   48     the song's kick drops out: through the window, the horizon rushes up (cut to the sea at 52)
+// The opening (sixth version, beats 0–24). JIN on the fifth: the first words came 15 s in, too late;
+// the hook "no one imagined this child would change a nation" is very good; "the seventh son" over a
+// ship had nothing to do with each other. Now:
+//   0   window  the boy at the window turns his face to the sunset over the paddy: the first time
+//               the film shows his face (face.tsx, about 8); the hook card lands on the first frame
+//   8   sons    seven sons in a row in the palace; the camera steps along them, counting 1–6 on
+//               the beats (10–15)
+//   16  seven   the seventh, the youngest of them, lights up gold: "7"
+// The room, the view and the hall are staging (no source describes them). The seven sons are a
+// picture of "the seventh son" (Wikipedia, "Tunku Abdul Rahman"): the Sultan had more children
+// (45 in all), so the film counts sons only, and their heights are invented.
 
 const SKY_TOP = "#18203d";
 const HORIZON = 980; // the view's horizon (it meets the sea's at the cut)
@@ -88,262 +92,164 @@ const Landscape: React.FC<{ s: number; b: number; wind?: number }> = ({ s, b, wi
   );
 };
 
-// ------------------------------------------------------------------ the room, looking at the window
-const WIN = { x0: 330, x1: 750, y0: 690, y1: 1250 };
-const FLOOR_Y = 1440;
-
-/** The shutters: closed 0, open 1 (they swing outwards on their outer hinges). */
-const Shutters: React.FC<{ open: number }> = ({ open }) => {
-  const w = (WIN.x1 - WIN.x0) / 2;
-  const c = Math.cos((open * Math.PI) / 2);
-  const slats = 13;
-  const leaf = (side: -1 | 1) => {
-    const hinge = side < 0 ? WIN.x0 : WIN.x1;
-    const vis = w * c;
-    const x = side < 0 ? hinge : hinge - vis;
-    return (
-      <g key={side}>
-        <rect x={x} y={WIN.y0} width={Math.max(1, vis)} height={WIN.y1 - WIN.y0} fill="#1a1310" />
-        {Array.from({ length: slats }).map((_, i) => {
-          const y = WIN.y0 + 30 + (i * (WIN.y1 - WIN.y0 - 60)) / (slats - 1);
-          return <rect key={i} x={x + 6} y={y} width={Math.max(0, vis - 12)} height={3} fill="#ffd690" opacity={0.85 * (1 - open)} />;
-        })}
-        <rect x={x} y={WIN.y0} width={Math.max(1, vis)} height={WIN.y1 - WIN.y0} fill="none" stroke="#0a0706" strokeWidth={8} />
-      </g>
-    );
-  };
+// ------------------------------------------------------------------ 0 the window: his face
+const window_: Shot = (t) => {
+  // he turns from the room to the window: his eyes first, then his chin, the light coming onto his face
+  const turn = easeInOut(inv(0.25, 1.7, t.lb));
+  const gaze = lerp(0.75, -0.95, turn);
+  const tilt = lerp(-7, 3, turn);
+  const lit = 0.35 + 0.65 * turn;
   return (
     <g>
-      {leaf(-1)}
-      {leaf(1)}
-    </g>
-  );
-};
-
-/** The mosquito net over the sleeping mat, left foreground; catches the light. */
-const Net: React.FC<{ s: number; light: number }> = ({ s, light }) => {
-  const sw = Math.sin(s / 40) * 6 * (0.3 + light);
-  const folds = 9;
-  return (
-    <g>
-      <path d={`M 40 1700 L 420 1700 L 380 1640 L 80 1640 Z`} fill="#20160f" opacity={0.9} />
-      <path d={`M 230 40 C 150 400 ${60 + sw} 1100 ${10 + sw} 1700 L ${440 + sw} 1700 C ${400 + sw} 1100 300 400 230 40 Z`} fill="#e8e2d2" opacity={0.06 + 0.1 * light} />
-      {Array.from({ length: folds }).map((_, i) => {
-        const x1 = lerp(14, 436, i / (folds - 1)) + sw;
-        return <path key={i} d={`M 230 40 Q ${lerp(150, 310, i / (folds - 1))} 600 ${x1} 1700`} stroke="#f1e8d2" strokeWidth={1.4} fill="none" opacity={0.08 + 0.18 * light} />;
-      })}
-      <path d={`M ${440 + sw} 1700 C ${400 + sw} 1100 300 400 230 40`} stroke="#ffd690" strokeWidth={2} fill="none" opacity={0.35 * light} />
-    </g>
-  );
-};
-
-/** The room from behind the boy: wall, window, floor, the boy at the sill; `open` 0–1. */
-const Room: React.FC<{ t: ShotT; open: number; arms: Joint }> = ({ t, open, arms }) => {
-  const light = easeOut(open);
-  const mid = (WIN.x0 + WIN.x1) / 2;
-  const wv = WIN.x1 - WIN.x0;
-  const k = wv / 1080; // the view scaled into the window
-  return (
-    <g>
-      {/* back wall: planks */}
-      <rect x={-200} y={-200} width={1480} height={FLOOR_Y + 200} fill="#0f0c0e" />
-      {Array.from({ length: 16 }).map((_, i) => (
-        <rect key={i} x={-200 + i * 96} y={-200} width={2} height={FLOOR_Y + 200} fill="#000" opacity={0.5} />
-      ))}
-      {/* the window: the view through it once open */}
-      <clipPath id="ch-win">
-        <rect x={WIN.x0} y={WIN.y0} width={wv} height={WIN.y1 - WIN.y0} />
-      </clipPath>
-      <g clipPath="url(#ch-win)">
-        <rect x={WIN.x0} y={WIN.y0} width={wv} height={WIN.y1 - WIN.y0} fill="#2a1b12" />
-        <g opacity={light} transform={`translate(${mid - 540 * k} ${(WIN.y0 + WIN.y1) / 2 + 40 - HORIZON * k}) scale(${k})`}>
+      <ViewDefs />
+      <defs>
+        <Rad id="ch-face" color="#ffbf73" mid={0.35} />
+        <Lin id="ch-low" stops={[[0, "#07060a", 0], [0.35, "#07060a", 0.72], [1, "#07060a", 0.92]]} />
+      </defs>
+      <View cam={camAt(t.u, [540, 980, 1.0], [600, 930, 1.16])}>
+        {/* the view through the window, mirrored so the sun is on the left, where he looks */}
+        <g transform="translate(980 -60) scale(-1.05 1.05)">
           <Landscape s={t.s} b={t.b} />
         </g>
-      </g>
-      <Shutters open={open} />
-      <rect x={WIN.x0 - 14} y={WIN.y0 - 14} width={wv + 28} height={WIN.y1 - WIN.y0 + 28} fill="none" stroke="#1d1410" strokeWidth={22} />
-      <rect x={WIN.x0 - 40} y={WIN.y1} width={wv + 80} height={18} fill="#241912" />
-      {/* the floor, its boards running to the window */}
-      <rect x={-200} y={FLOOR_Y} width={1480} height={700} fill="#140e0b" />
-      {Array.from({ length: 13 }).map((_, i) => {
-        const x = -900 + i * 240;
-        return <path key={i} d={`M ${mid + (x - mid) * 0.28} ${FLOOR_Y} L ${x} 2100`} stroke="#000" strokeWidth={3} opacity={0.6} />;
-      })}
-      {/* the light: a warm patch on the floor, the room lifted, dust in the beam */}
-      <path d={`M ${WIN.x0} ${WIN.y1} L ${WIN.x1} ${WIN.y1} L ${WIN.x1 + 260} ${FLOOR_Y + 480} L ${WIN.x0 - 260} ${FLOOR_Y + 480} Z`} fill="url(#ch-beam)" opacity={0.75 * light} />
-      <Glow id="ch-warm" x={mid} y={WIN.y1} rx={900} ry={700} opacity={0.22 * light} />
-      <Motes s={t.s} x={WIN.x0 - 120} y={WIN.y0} w={wv + 240} h={FLOOR_Y - WIN.y0 + 300} n={46} a={0.5 * light} />
-      <Net s={t.s} light={light} />
-      {/* the boy, kneeling at the sill, seen from behind (backlit: the rim all round) */}
-      <Person {...TUNKU} view="back" kneel kind="child" x={mid} y={1352} s={2.35} armN={arms} armF={arms} light={[0, -1]} rimW={2.6} hat="songkok" dress="shirt" />
-    </g>
-  );
-};
-
-// ------------------------------------------------------------------ the shots
-
-// his arms from behind: hands on the sill (elbows out), up on the shutters' middle, out with them
-const REST: Joint = { a: 62, b: -150, r: 0.75 };
-const PUSH: Joint = { a: 168, b: 24, r: 0.85 };
-const WIDE: Joint = { a: 154, b: 8, r: 0.62 };
-const blend = (p: Joint, q: Joint, k: number): Joint => ({ a: lerp(p.a, q.a, k), b: lerp(p.b, q.b, k), r: lerp(p.r ?? 1, q.r ?? 1, k) });
-const dark: Shot = (t) => {
-  // still at the sill; over the last two beats his hands go up to the shutters
-  const arms = blend(REST, PUSH, easeInOut(inv(5.5, 7.6, t.lb)));
-  return (
-    <g>
-      <ViewDefs />
-      <defs>
-        <Lin id="ch-beam" stops={[[0, "#ffd690", 0.5], [1, "#ffd690", 0]]} />
-      </defs>
-      <View cam={camAt(t.u, [540, 1050, 1.04], [540, 1030, 1.08])}>
-        <Room t={t} open={0} arms={arms} />
+        {/* the wall around the window, the frame and its bars, the sill */}
+        <path d="M -400 -400 L 1480 -400 L 1480 2400 L -400 2400 Z M 70 300 L 70 1260 L 1010 1260 L 1010 300 Z" fill="#110c0a" fillRule="evenodd" />
+        <rect x={52} y={282} width={976} height={996} fill="none" stroke="#24180f" strokeWidth={36} />
+        <rect x={536} y={300} width={10} height={960} fill="#1d140e" />
+        <rect x={70} y={772} width={940} height={9} fill="#1d140e" />
+        <rect x={30} y={1258} width={1020} height={40} fill="#2a1c12" />
+        <rect x={30} y={1258} width={1020} height={3} fill="#ffcf87" opacity={0.6} />
+        <Motes s={t.s} x={70} y={300} w={940} h={960} n={30} a={0.45} />
+        {/* the low sun on his face */}
+        <Glow id="ch-face" x={330} y={830} rx={520} ry={460} opacity={0.35 * lit} />
+        <Face id="ch-boy" age="child" view="three" wear="kid" expr="calm" gaze={gaze} tilt={tilt} rim={0.85} x={470} y={820} s={1.3} />
       </View>
+      {/* dusk falls off below his face: his shirt in shadow, the card on dark */}
+      <rect x={0} y={1060} width={1080} height={860} fill="url(#ch-low)" />
     </g>
   );
 };
 
-const back: Shot = (t) => {
-  // the shutters fly open on the beat, his hands go out with them, then down to the sill
-  const open = easeOut(clamp((t.lb + 0.05) / 0.55));
-  const out = easeOut(clamp(t.lb / 0.5));
-  const down = easeInOut(inv(1.2, 3.2, t.lb));
-  const arms = blend(blend(PUSH, WIDE, out), REST, down);
-  return (
-    <g>
-      <ViewDefs />
-      <defs>
-        <Lin id="ch-beam" stops={[[0, "#ffd690", 0.5], [1, "#ffd690", 0]]} />
-      </defs>
-      <View cam={camAt(t.u, [540, 1030, 1.08], [540, 1000, 1.22])}>
-        <Room t={t} open={open} arms={arms} />
-      </View>
-    </g>
-  );
-};
+// ------------------------------------------------------------------ 8 and 16: the seven sons
+// The hall of the palace at dusk; the sons in a row, eldest (tallest) on the left.
+const SONS = [
+  { k: 1, kind: "man" as const, sc: 1 },
+  { k: 2, kind: "man" as const, sc: 0.985 },
+  { k: 3, kind: "man" as const, sc: 0.97 },
+  { k: 4, kind: "man" as const, sc: 0.95 },
+  { k: 5, kind: "thin" as const, sc: 0.88 },
+  { k: 6, kind: "child" as const, sc: 1.08 },
+  { k: 7, kind: "child" as const, sc: 0.92 },
+];
+const SON_S = 2;
+const SON_X = (i: number) => 140 + i * 200;
+const SON_FLOOR = 1500;
+const sonTop = (i: number) => SON_FLOOR - (SONS[i].kind === "child" ? 166 : SONS[i].kind === "thin" ? 205 : 212) * SON_S * SONS[i].sc;
 
-// side: the boy in profile facing the window (right), kneeling, his chin on his folded arms on
-// the sill, his head against the sky; his eyes follow the egrets
-const SILL = 1140;
-const FLOOR = 1430;
-const side: Shot = (t) => {
-  const look = 7 * Math.sin((t.lb / 12) * Math.PI * 2) - 5 * easeInOut(inv(6, 10, t.lb));
-  const k = 0.78; // the landscape behind the window, scaled
-  return (
-    <g>
-      <ViewDefs />
-      <View cam={camAt(t.u, [600, 1080, 1.0], [640, 1060, 1.12])}>
-        {/* the view through the window */}
-        <clipPath id="ch-side-win">
-          <rect x={560} y={300} width={800} height={SILL - 300} />
-        </clipPath>
-        <g clipPath="url(#ch-side-win)">
-          <g transform={`translate(${640 - 200 * k} ${720 - (HORIZON - 260) * k}) scale(${k})`}>
-            <Landscape s={t.s} b={t.b} />
-          </g>
+const Hall: React.FC<{ s: number }> = ({ s }) => (
+  <g>
+    <rect x={-1200} y={-600} width={4000} height={3200} fill="#140e0b" />
+    {/* tall arched openings onto the dusk */}
+    {Array.from({ length: 9 }).map((_, i) => {
+      const x = -460 + i * 300;
+      return (
+        <g key={i}>
+          <path d={`M ${x} 1260 L ${x} 620 Q ${x + 90} 470 ${x + 180} 620 L ${x + 180} 1260 Z`} fill="url(#ch-dusk)" />
+          <path d={`M ${x} 1260 L ${x} 620 Q ${x + 90} 470 ${x + 180} 620 L ${x + 180} 1260`} fill="none" stroke="#ffcf87" strokeWidth={3} opacity={0.35} />
+          <Palm x={x + 60 + 40 * hash(i)} y={1262} h={300 + 80 * hash(i * 3.1)} lean={14 - 28 * hash(i * 1.7)} seed={i + 40} fill="#1a1220" sway={s / 110} />
         </g>
-        {/* the room around it: the wall left of the window, the wall under it, the floor */}
-        <path d={`M -400 -200 L 560 -200 L 560 2400 L -400 2400 Z`} fill="#0e0b0d" />
-        <rect x={560} y={-200} width={900} height={500} fill="#0e0b0d" />
-        <rect x={524} y={-200} width={40} height={SILL + 200} fill="#1c1310" />
-        <rect x={560} y={SILL + 30} width={900} height={FLOOR - SILL - 30} fill="#120d0b" />
-        <rect x={500} y={SILL} width={900} height={30} fill="#2a1d14" />
-        <rect x={500} y={SILL} width={900} height={3} fill="#ffcf87" opacity={0.5} />
-        <rect x={-400} y={FLOOR} width={1900} height={800} fill="#1a120d" />
-        <path d={`M 560 ${FLOOR} L -400 ${FLOOR + 380} L -400 ${FLOOR + 800} L 1500 ${FLOOR + 800} L 1500 ${FLOOR} Z`} fill="#3a2614" opacity={0.35} />
-        {Array.from({ length: 8 }).map((_, i) => (
-          <path key={i} d={`M ${-400 + i * 260} ${FLOOR} L ${-1200 + i * 420} ${FLOOR + 800}`} stroke="#000" strokeWidth={3} opacity={0.5} />
+      );
+    })}
+    {/* the floor, polished, the light of the arches lying on it */}
+    <rect x={-1200} y={1260} width={4000} height={1400} fill="#0d0907" />
+    {Array.from({ length: 9 }).map((_, i) => (
+      <path key={i} d={`M ${-460 + i * 300} 1262 L ${-280 + i * 300} 1262 L ${-200 + i * 300 + 140} 1900 L ${-540 + i * 300 - 60} 1900 Z`} fill="#ffcf87" opacity={0.07} />
+    ))}
+    {/* lamps hanging from the dark */}
+    {[-200, 400, 1000, 1600, 2200].map((x, i) => (
+      <g key={x}>
+        <line x1={x} y1={-600} x2={x} y2={380 + 30 * (i % 2)} stroke="#0b0806" strokeWidth={4} />
+        <circle cx={x} cy={400 + 30 * (i % 2)} r={18} fill="#ffe2a8" />
+        <Glow id="ch-lamp" x={x} y={400 + 30 * (i % 2)} rx={200} />
+      </g>
+    ))}
+  </g>
+);
+const HallDefs: React.FC = () => (
+  <defs>
+    <Lin id="ch-dusk" stops={[[0, "#2b2b4f"], [0.55, "#9a5a4b"], [1, "#f0a95c"]]} />
+    <Rad id="ch-lamp" color="#ffd28a" mid={0.3} />
+    <Rad id="ch-gold" color="#ffd88a" mid={0.3} />
+  </defs>
+);
+const Son: React.FC<{ i: number; gold?: number }> = ({ i, gold = 0 }) => {
+  const son = SONS[i];
+  const S = SON_S * son.sc;
+  const hip = SON_FLOOR - (son.kind === "child" ? 74 : 104) * S;
+  const pose = { view: "front" as const, x: SON_X(i), y: hip, s: S, kind: son.kind, hat: "songkok" as const, dress: "baju" as const, armN: { a: 6, b: 4 }, armF: { a: 6, b: 4 } };
+  return (
+    <g>
+      <Person {...OTHER} {...pose} />
+      {gold > 0 ? <Person {...TUNKU} {...pose} light={[0, -1]} rimW={6} opacity={gold} /> : null}
+    </g>
+  );
+};
+/** A son's number above his head, popping on its beat. */
+const Count: React.FC<{ i: number; t: number; size?: number; dy?: number }> = ({ i, t, size = 120, dy = 70 }) => {
+  if (t < -0.75) return null;
+  const k = whip(t, 0.35, 8);
+  return (
+    <text x={SON_X(i)} y={sonTop(i) - dy} textAnchor="middle" fontFamily={SERIF} fontWeight={900} fontSize={size} fill={C.gold} opacity={clamp(k * 1.4)} transform={`translate(${SON_X(i)} ${sonTop(i) - dy - size * 0.35}) scale(${lerp(1.6, 1, k)}) translate(${-SON_X(i)} ${-(sonTop(i) - dy - size * 0.35)})`} style={{ filter: "drop-shadow(0 0 18px rgba(255,200,110,0.55))" }}>
+      {SONS[i].k}
+    </text>
+  );
+};
+
+const sons: Shot = (t) => {
+  // a wide look at the row, then the camera steps from son to son, a number on each beat (lb 2–7)
+  const wide: [number, number, number] = [740, 1180, 0.8];
+  const at = (i: number): [number, number, number] => [SON_X(i), 1150, 1.65];
+  let cam: [number, number, number];
+  if (t.lb < 2) cam = camAt(inv(1.35, 2, t.lb), wide, at(0));
+  else {
+    const k = Math.min(5, Math.floor(t.lb - 2));
+    const f = t.lb - 2 - k;
+    cam = k >= 5 && f > 0.5 ? camAt(inv(0.5, 1, f), at(5), at(6)) : camAt(inv(0.55, 1, f), at(k), at(Math.min(6, k + 1)));
+  }
+  return (
+    <g>
+      <HallDefs />
+      <View cam={cam}>
+        <Hall s={t.s} />
+        {SONS.map((_, i) => (
+          <Son key={i} i={i} />
         ))}
-        <Glow id="ch-warm" x={760} y={SILL - 80} rx={820} ry={640} opacity={0.3} />
-        <Net s={t.s} light={0.7} />
-        {/* the boy */}
-        <Person
-          {...TUNKU}
-          kind="child"
-          x={520}
-          y={FLOOR - 157}
-          s={3.4}
-          lean={30}
-          head={-30 + look}
-          legN={{ a: 2, b: 92 }}
-          legF={{ a: -4, b: 88 }}
-          toeN={-180}
-          toeF={-180}
-          armN={{ a: 115, b: 155 }}
-          armF={{ a: 110, b: 158 }}
-          light={[1, -0.3]}
-          rimW={3.2}
-          dress="shirt"
-        />
+        {SONS.slice(0, 6).map((_, i) => (
+          <Count key={i} i={i} t={(t.lb - 2 - i) * 14.516} />
+        ))}
       </View>
     </g>
   );
 };
 
-/** The boy's arm out of the window, from behind: shoulder (x0, y0) to the hand (x1, y1), the hand flat. */
-const WindHand: React.FC<{ x0: number; y0: number; x1: number; y1: number; reach: number; wig: number }> = ({ x0, y0, x1, y1, reach, wig }) => {
-  const ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
-  const tilt = ang + 8 * wig;
-  const arm = (fill: string, dx: number, dy: number) => (
-    <g transform={`translate(${dx} ${dy})`}>
-      <path d={`M ${x0 - 30} ${y0 + 10} Q ${lerp(x0, x1, 0.55) + 20} ${lerp(y0, y1, 0.55) + 40} ${x1} ${y1}`} stroke={fill} strokeWidth={lerp(66, 44, reach)} fill="none" strokeLinecap="round" />
-      <g transform={`translate(${x1} ${y1}) rotate(${tilt}) scale(1.35)`}>
-        {/* palm and the fingers together, the thumb a little apart */}
-        <path d="M -10 -15 C 18 -20 52 -16 74 -8 C 82 -5 82 4 74 6 C 52 12 18 16 -10 15 Z" fill={fill} />
-        <path d="M 8 -12 C 18 -26 30 -30 38 -26 C 40 -22 30 -16 22 -10 Z" fill={fill} />
-      </g>
-    </g>
-  );
+const seven: Shot = (t) => {
+  // the cut lands on him: he lights up gold, the "7" over him, the camera pushing in
+  const gold = easeOut(clamp(t.lb / 0.5));
   return (
     <g>
-      {arm("#ffcf7a", 0, -4)}
-      {arm("#06080f", 0, 0)}
-    </g>
-  );
-};
-
-// over his shoulder: the view wide; at beat 38 his hand goes out into the wind
-const view: Shot = (t) => {
-  const reach = easeInOut(inv(5.5, 8.5, t.lb));
-  const wig = Math.sin(t.s / 7) * reach;
-  const hx = lerp(470, 700, reach);
-  const hy = lerp(1600, 1290, reach) + 16 * wig;
-  return (
-    <g>
-      <ViewDefs />
-      <View cam={camAt(t.u, [540, 980, 1.0], [560, 970, 1.07])}>
-        <Landscape s={t.s} b={t.b} wind={0.9} />
-        {/* the window frame, close */}
-        <path d="M -300 -300 L 1380 -300 L 1380 2300 L -300 2300 Z M 70 330 L 70 1390 L 1010 1390 L 1010 330 Z" fill="#0d0a0b" fillRule="evenodd" />
-        <rect x={40} y={1390} width={1000} height={34} fill="#211611" />
-        <rect x={40} y={300} width={1000} height={30} fill="#1a120f" />
-        {/* his hand into the wind (from his near shoulder), flat, riding the air */}
-        {reach > 0.01 ? <WindHand x0={440} y0={1660} x1={hx} y1={hy} reach={reach} wig={wig} /> : null}
-        {/* the back of his head and shoulders, foreground left */}
-        <Person {...TUNKU} view="back" kind="child" x={300} y={1790} s={7.2} armN={{ a: lerp(10, 60, reach), b: 0, r: lerp(1, 0.4, reach) }} armF={{ a: 12, b: 6 }} light={[0.35, -1]} rimW={4} dress="shirt" />
+      <HallDefs />
+      <View cam={camAt(easeOut(t.u), [SON_X(6) - 120, 1340, 1.6], [SON_X(6) - 30, 1370, 1.95])}>
+        <Hall s={t.s} />
+        <Glow id="ch-gold" x={SON_X(6)} y={1330} rx={420 * (0.6 + 0.4 * gold)} ry={560} opacity={0.95 * gold} />
+        {SONS.map((_, i) => (
+          <Son key={i} i={i} gold={i === 6 ? gold : 0} />
+        ))}
+        {SONS.slice(0, 6).map((_, i) => (
+          <Count key={i} i={i} t={99} />
+        ))}
+        <Count i={6} t={t.lb * 14.516} size={230} dy={60} />
       </View>
     </g>
   );
 };
 
-// through the window: the near frame flies past, the view rushes up to the horizon
-const through: Shot = (t) => {
-  const e = easeIn(t.u);
-  const far = 1 + 1.6 * e;
-  const near = 1 + 9 * e;
-  return (
-    <g>
-      <ViewDefs />
-      <g transform={`translate(540 ${HORIZON}) scale(${far}) translate(-540 ${-HORIZON})`}>
-        <Landscape s={t.s} b={t.b} wind={1.4} />
-      </g>
-      <g transform={`translate(540 ${HORIZON}) scale(${near}) translate(-540 ${-HORIZON})`} opacity={1 - easeIn(inv(0.5, 1, t.u))}>
-        <path d="M -300 -300 L 1380 -300 L 1380 2300 L -300 2300 Z M 70 330 L 70 1390 L 1010 1390 L 1010 330 Z" fill="#0d0a0b" fillRule="evenodd" />
-        <Person {...TUNKU} view="back" kind="child" x={300} y={1790} s={7.2} armN={{ a: 60, b: 0, r: 0.4 }} armF={{ a: 12, b: 6 }} light={[0.35, -1]} rimW={4} dress="shirt" />
-      </g>
-      <rect x={0} y={0} width={1080} height={1920} fill="#fff1d0" opacity={0.5 * easeIn(inv(0.6, 1, t.u))} />
-    </g>
-  );
-};
-
-export const CHILDHOOD: Record<string, Shot> = { dark, back, side, view, through };
+export const CHILDHOOD: Record<string, Shot> = { window: window_, sons, seven };

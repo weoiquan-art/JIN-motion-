@@ -99,11 +99,12 @@ const Candidate: React.FC<{ x: number; y: number; k: number; pen: number; gold?:
 };
 
 const exam: Shot = (t) => {
-  const done = easeInOut(inv(9, 10.5, t.lb));
+  // sixth version, 4 beats: the camera comes down to him; his pen goes down on beat 2 (film beat 78)
+  const done = easeInOut(inv(1.75, 2.15, t.lb));
   const pace = (t.lb / 12) * 1.6;
   return (
     <g>
-      <View cam={camAt(t.u, [540, 960, 0.85], [440, 940, 1.7])}>
+      <View cam={camAt(t.u, [540, 960, 0.85], [440, 940, 1.9])}>
         <rect x={-900} y={-900} width={2900} height={3800} fill="#5f5a52" />
         {Array.from({ length: 30 }).map((_, i) => (
           <rect key={i} x={-900} y={-900 + i * 130} width={2900} height={3} fill="#4f4a43" />

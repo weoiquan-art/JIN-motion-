@@ -116,8 +116,9 @@ const stairs: Shot = (t) => {
 
 // ------------------------------------------------------------------ 456 the pen on the paper
 const pen: Shot = (t) => {
-  const sign = inv(1, 7, t.lb);
-  const lift = easeInOut(inv(7.5, 9, t.lb));
+  // sixth version, 8 beats: the pen comes down on beat 0.5, signs to beat 5.5, lifts by beat 7
+  const sign = inv(0.5, 5.5, t.lb);
+  const lift = easeInOut(inv(6, 7, t.lb));
   // the signature: a looping line, drawn as the pen moves
   const pts = Array.from({ length: 60 }, (_, i) => {
     const u = i / 59;
@@ -233,7 +234,8 @@ const platform: Shot = (t) => {
 
 // ------------------------------------------------------------------ 488 a sea of raised hands
 const hands: Shot = (t) => {
-  const raise = easeOut(inv(0, 2.5, t.lb));
+  // sixth version, 4 beats: the hands go up in steps, a step on each beat
+  const raise = clamp((Math.floor(t.lb) + easeOut(clamp((t.lb % 1) / 0.35))) / 3.4);
   return (
     <g>
       <Sky id="ml-sky4" stops={DAY} y1={900} />
@@ -252,7 +254,7 @@ const hands: Shot = (t) => {
 // ------------------------------------------------------------------ 500 the counter
 const countdown: Shot = (t) => {
   const H = 980;
-  const glow = easeIn(inv(8, 16, t.lb));
+  const glow = easeIn(inv(4, 8, t.lb));
   return (
     <g>
       <Sky

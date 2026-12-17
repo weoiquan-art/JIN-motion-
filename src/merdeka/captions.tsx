@@ -72,13 +72,14 @@ export const CapLines: React.FC<{ cap: Cap; big?: number; small?: number; gold?:
   );
 };
 
-/** A card that lands on frame `from` and leaves after `to`, centred at y, over a dark band that stays
- *  dark across a whole line, with outlined text: the life captions also sit over bright pictures (the
- *  sea in 1920, the signing paper, the Melaka sky), where a fainter band left the English hard to read. */
+/** A card that lands on frame `from` (a cut) and is gone on frame `to` (the next cut it leaves on),
+ *  fading over the 3 frames before it: sixth version, JIN: the words and the picture must change
+ *  together. Centred at y, over a dark band that stays dark across a whole line, with outlined text
+ *  (the cards also sit over bright pictures, where a fainter band left the English hard to read). */
 export const CapCard: React.FC<{ cap: Cap; s: number; from: number; to: number; y?: number; big?: number; small?: number; gold?: boolean; band?: number }> = ({ cap, s, from, to, y = 1300, big, small, gold, band = 0.85 }) => {
-  if (s < from - 0.75 || s > to + 7) return null;
+  if (s < from - 0.75 || s >= to) return null;
   const k = whip(s - from, 0.25, 9);
-  const out = s > to ? clamp((s - to) / 7) : 0;
+  const out = clamp((s - (to - 3)) / 3);
   const a = clamp(k * 1.2) * (1 - out);
   return (
     <>

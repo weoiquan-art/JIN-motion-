@@ -191,14 +191,31 @@ const lamp: Shot = (t) => {
   const hy = 1130;
   const top = hy + DESK_TOP * S;
   const floor = hy + SIT_FLOOR * S;
-  // he sighs: rises, sinks; a page turns at beat 4
-  const sigh = Math.sin(inv(1, 3.5, t.lb) * Math.PI);
-  const turn = inv(4.2, 5.2, t.lb);
-  const rub = Math.sin(inv(5.5, 7.5, t.lb) * Math.PI);
+  // sixth version: a book lands on the pile every beat (two there at the start, ten by beat 7);
+  // on the song's kick-out (beat 8) his head goes down and stays down
+  const nb = Math.min(10, 2 + Math.floor(t.lb + 0.02));
+  const drop = 1 - easeIn(clamp((t.lb - Math.floor(t.lb)) / 0.22));
+  const fresh = t.lb < 8.02 && nb > 2 ? drop : 0;
+  const down = easeOut(inv(8, 8.45, t.lb));
+  const rub = Math.sin(inv(4.5, 6.5, t.lb) * Math.PI);
+  let yy = 0;
+  const pile = Array.from({ length: nb }).map((_, i) => {
+    const h = 6 + 4 * hash(1 + i);
+    const w = 42 + 16 * hash(3 + i);
+    const dx = (hash(7 + i) - 0.5) * 10;
+    yy -= h;
+    const fall = i === nb - 1 ? -70 * fresh : 0;
+    return (
+      <g key={i} transform={`translate(0 ${fall})`}>
+        <rect x={-w / 2 + dx} y={yy} width={w} height={h - 0.8} fill="#0a0d16" />
+        <rect x={-w / 2 + dx} y={yy} width={w} height={1} fill="#ffcf87" opacity={0.5} />
+      </g>
+    );
+  });
   return (
     <g>
       {lampDefs}
-      <View cam={camAt(t.u, [540, 1000, 1], [520, 980, 1.08])}>
+      <View cam={camAt(t.u, [540, 1000, 1], [560, 990, 1.12])}>
         <rect x={-300} y={-300} width={1700} height={2600} fill={ROOM_WALL} />
         {/* the window: a foggy night street, a gas lamp */}
         <Window id="vy-win" x={120} y={420} w={300} h={420} frame="#0b0f19" cols={2} rows={3}>
@@ -211,8 +228,8 @@ const lamp: Shot = (t) => {
         <rect x={-300} y={floor} width={1700} height={900} fill="#0b0e17" />
         <DeskLamp x={880} y={top} s={2.4} fill="#0a0d16" glowId="vy-lamp" />
         <Desk x0={hx + 34 * S} x1={1010} top={top} floor={floor} fill="#090c14" edge="#ffcf87" />
-        <Books x={700} y={top} k={2.4} fill="#0a0d16" n={6} hi="#ffcf87" />
-        <OpenBook x={hx + 64 * S} y={top} k={2.4} fill="#0a0d16" turn={turn} />
+        <g transform={`translate(700 ${top}) scale(2.4)`}>{pile}</g>
+        <OpenBook x={hx + 64 * S} y={top} k={2.4} fill="#0a0d16" />
         <Chair x={hx} y={hy} s={S} fill="#080b12" />
         <Person
           {...TUNKU}
@@ -220,12 +237,12 @@ const lamp: Shot = (t) => {
           x={hx}
           y={hy}
           s={S}
-          lean={14 - 4 * sigh}
-          head={34 - 6 * sigh}
+          lean={lerp(14, 26, down)}
+          head={lerp(30, 62, down)}
           hat="none"
           dress="suit"
-          armN={{ a: 8 + 4 * rub, b: 148 }}
-          armF={{ a: lerp(24, 34, turn > 0 && turn < 1 ? 1 : 0), b: 64 }}
+          armN={{ a: lerp(8 + 4 * rub, 30, down), b: lerp(148, 120, down) }}
+          armF={{ a: lerp(24, 40, down), b: lerp(64, 90, down) }}
           light={[1, -0.15]}
           rimW={3.4}
         />
@@ -320,15 +337,16 @@ const Gatehouse: React.FC<{ fill: string; hi: string }> = ({ fill, hi }) => (
 const gate: Shot = (t) => {
   const S = 1.5;
   const cyc = walkSpeed();
-  const walking = clamp(t.lb - 0.5) * (1 - easeInOut(inv(7.6, 8.4, t.lb)));
-  // distance walked, in strides (2 beats a stride), easing in and out
-  const dist = (Math.min(t.lb, 8) - 0.5) / 2;
+  // sixth version (8 beats, the first drop): the doors swing open on the beat, he walks out of the
+  // arch and on to the right, a stride every two beats; the camera rises
+  const open = easeOut(clamp(t.lb / 0.7));
+  const dist = (t.lb - 0.6) / 2;
   const ph = Math.max(0, dist);
   const w = walkPose(ph);
-  const x = 470 + ph * cyc * S;
-  const turnBack = easeInOut(inv(9, 10, t.lb));
+  const x = 540 + ph * cyc * S;
+  const turnBack = 0;
   const hy = 1250 - 104 * S;
-  const stand = walking < 0.05;
+  const stand = dist <= 0;
   return (
     <g>
       <Sky
@@ -339,8 +357,14 @@ const gate: Shot = (t) => {
           [1, "#e9d3a8"],
         ]}
       />
-      <View cam={camAt(t.u, [560, 960, 1.0], [640, 990, 1.12])}>
+      <View cam={camAt(t.u, [560, 1060, 1.12], [620, 880, 1.0])}>
         <Gatehouse fill="#3b3b47" hi="#f1d9a6" />
+        {/* the two doors of the arch, swinging open (seen edge-on as they turn) */}
+        {[-1, 1].map((side) => {
+          const w2 = 100 * Math.cos((open * Math.PI) / 2.2);
+          const x0 = side < 0 ? 440 : 640 - w2;
+          return <rect key={side} x={x0} y={900} width={Math.max(2, w2)} height={350} fill="#22222b" stroke="#f1d9a6" strokeOpacity={0.3} strokeWidth={2} />;
+        })}
         <rect x={-300} y={1250} width={1700} height={700} fill="#2a2a33" />
         <path d="M 440 1250 L 640 1250 L 900 1920 L 180 1920 Z" fill="#3a3a44" />
         <Person
