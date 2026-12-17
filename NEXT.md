@@ -3,7 +3,7 @@
 JIN 今晚关电脑，额度刷新后在云端接着做。这份说明写给接手的 Claude 和 JIN：做完了什么、下一步做什么、云端缺什么。**第六版交付时把这份文件删掉**，内容并进案例记录。
 
 - 分支：`claude/merdeka-moment`。第五版是 `4737793`，这次的提交是半成品（WIP）。
-- **`npm run lint` 能过**。生平段（第 0–140 拍）已经能看；舞台段（第 172–184 拍的特写、主观视角、画出来的大全景）还没改；混音脚本和自检脚本还是第五版的，跑了会报错（见下方第 6、7 步）。
+- **`npm run lint` 能过**。画出来的部分（第 0–184 拍）全部做好，静帧看过；切进真片后的名牌、HUD 也改好了。还没改的只有混音脚本和自检脚本（还是第五版的，跑了会报错，见下方第 6、7 步），然后是整片渲染和交付（第 8 步）。
 - 回复 JIN 用华语（简体中文）。先给结论；选择题一次最多 3 个，推荐项放第一个；一次只改一个变量；先计划、等 JIN 点头再做。这份计划 JIN 已经点头（见下节）。
 
 ## 云端缺什么（不在仓库里，也不能放进仓库）
@@ -136,25 +136,25 @@ Claude 的计划（JIN 选了推荐项，捐首饰选“加”）：
    - 第五版没用上的镜头都删了（`sea`、`deck`、`stern`、`tutor`、`write`、`reply`、`drain`、`result`、战争的六镜、`train`、`penang`、`hall`、`drive`、`radio`、`seats`、`school`、`table`、`words`、`empty`、`liner`、`stairs`、`field`、`platform`）。`kit.tsx` 里 `Steamer`、`Train`、`Car` 等现在没人用，留着没删。
    - 新的共用件：`kit.tsx` 的 `Hand`（侧面的手，有袖子、袖口、`pinch` 捏东西）和 `LowFade`（近景下半部压暗，让身体没有边、字卡清楚）；`face.tsx` 加了 `amount`（表情的程度 0–1，可以慢慢笑出来）。
 
+10. **舞台段（第 172–184 拍）**（`scenes/Stage.tsx` 新文件，静帧看过）：
+    - `HandsShot`（第 172 拍）：讲台的斜板从侧上方看，讲稿放在上面；他的双手从右上方（肩膀那边）落下，平放在讲稿的下角，第 173 拍着板（远的那只晚一帧），板沿闪一下金光、镜头轻震。手是画在斜板平面上的（看得到手背、四指、指甲、拇指的方向），黑色 muskat 袖子的金色袖口盖住手腕，所以没有手腕关节可以画错。
+    - `ProfileShot`（第 174 拍）：`Face view="side" age="elder" wear="muskat" hat="tengkolok" glasses`，背后虚焦的看台和灯塔的光，慢推。名牌圈住画的头（`DRAWN_HEAD`）。
+    - `PovShot`（第 176 拍）：他眼前的讲稿和两支虚焦的麦克风，再过去是挤满人的看台，人群一拍起伏一次（从前排往后排传）。原来画在讲稿两边的手不像手，删了。
+    - `ReplicaShot`（第 180 拍）：大全景照下方“档案量好的数字”画在档案的窗口里（同样的上下压暗），`feTurbulence` + `feDisplacementMap` 让线条抖，`scale` 一拍一档（1.6、3.4、6.5、11），`seed` 每 2 帧换一次。本机把第 2668 帧（画的）和第 2672 帧（档案）叠在一起对过：灯塔、旗杆、拱形屋顶、看台的明暗、场中旗杆、士兵、讲台区、记者都对得上。
+    - `Drawn.tsx`：第 172 拍起交给 `Stage.tsx`；删掉了第五版搭讲台的手臂（两节骨骼、`Hand`、讲稿、金光），走路不变。
+    - `figure.tsx`：走路的他头上换成 tengkolok 的轮廓（前低后高、后面一个尖），帽沿一条宋吉锦的带子。
+    - `Merdeka.tsx`：`NameTag` 两次（画的侧脸第 174–176 拍；真片从 `FRONT_FRAME` 起七拍半，圈在 (683, 707)，44×52）；`FLASHES` 加了第 180 拍（切大全景）；`GLOW` 加了走上台那段（第 156–172 拍）；文件头改成第六版。
+    - `Archive.tsx`：去掉 `lecternPush` 和侧面镜头的推近；HUD 在 `FRONT_FRAME` 弹出。
+    - 本机核对过：第 2707、2708 帧还是大全景，第 2709 帧是正面镜头的第一帧，`FRONT_FRAME` = 2709 对；真片的名牌圈在他头上（不是副官），和下方的引文卡不叠。
+    - 整片渲染后要再看：双手落下的速度；大全景线条抖的程度；第 180 拍的闪白。
+
 ## 下一步（按顺序）
 
 1. ~~`captions.tsx` 字卡跟切点、年份~~（做完了，见上）。
 2. ~~生平段的镜头~~（做完了，见上）。整片渲染后要再看：字卡换的那一帧画面也换；手、关节；书落下的那几帧。
-3. **`src/merdeka/figure.tsx` 和 `src/merdeka/scenes/Drawn.tsx`**：
-   - 他头上的帽子改成 tengkolok 的轮廓（现在 `Body` 里是方的宋谷帽）。
-   - 第 172 拍：手的特写，第 173 拍搭上讲台。
-   - 第 174 拍：侧脸，`Face view="side" age="elder" wear="muskat" hat="tengkolok" glasses`，名牌圈住头。
-   - 第 176 拍：主观视角（两支麦克风、讲稿、看台、人群踩拍起伏）。
-   - 第 180 拍：画出来的大全景（照下方的数字），线条一拍比一拍抖，用 `feTurbulence` 加 `feDisplacementMap`，`scale` 随拍子加大，`seed` 每拍换一次。
-   - 原来对齐档案侧面镜头的推近可以拿掉。
-4. **`src/merdeka/Merdeka.tsx`**：
-   - `NameTag` 出现两次：画的侧脸那次在第 174–176 拍，圈在画的头上；真片那次从 `FRONT_FRAME` 起到约第 194 拍，圈在下面量好的位置。
-   - 重新定 `FLASHES`、`GLOW`。
-   - 文件头的说明改成第六版。
-5. **`src/merdeka/scenes/Archive.tsx`**：
-   - 去掉 `lecternPush` 和侧面镜头的逻辑，`NameTag` 不再乘 `lecternPush`。
-   - HUD（日期和地点）在 `FRONT_FRAME` 弹出。
-   - 引文卡（第 185 拍）和名牌不能叠在一起。
+3. ~~舞台段（`figure.tsx`、`Drawn.tsx`、新的 `Stage.tsx`）~~（做完了，见上第 10 条）。
+4. ~~`Merdeka.tsx` 的名牌、`FLASHES`、`GLOW`、文件头~~（做完了）。
+5. ~~`Archive.tsx`：去掉 `lecternPush`，HUD 在 `FRONT_FRAME` 弹出~~（做完了）。
 6. **`scripts/gen-audio-merdeka.ts`**：
    - `MUSIC_REF` 改量第 44–72 拍（歌全开）。
    - 生平段的音效全部按新镜头重排：
@@ -179,7 +179,7 @@ Claude 的计划（JIN 选了推荐项，捐首饰选“加”）：
 8. **核对和交付**（在 JIN 的电脑上）：
    1. `npm run lint`。
    2. 生平段每个切点前后的静帧拼图（只放画出来的帧）：看字卡是否正好在切点换、手和关节、错位。
-   3. 渲染第 2708、2709、2710 帧，确认 `FRONT_FRAME` 那一帧是不是正面镜头的第一帧（档案是 25 帧／秒，Remotion 取帧可能差一帧）。
+   3. ~~核对 `FRONT_FRAME`~~（本机核对过，2709 对）。
    4. `npm run audio:merdeka`，然后 `npm run check:merdeka -- public/audio/merdeka.wav`。
    5. 第五版的成片先改名成 `out/merdeka-v5*.mp4`。
    6. 渲染整片（4,030 帧，后台跑），渲染完再跑一次 `check:merdeka`。

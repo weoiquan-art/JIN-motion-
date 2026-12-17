@@ -7,19 +7,19 @@ import { CapLines, mainOf, useLang } from "../captions";
 import { TEXT } from "../content.ts";
 import { Land, Serif } from "../parts";
 import { C, WIN, WIN_H } from "../style.ts";
-import { ARCHIVE_PICTURE, B, BUILD, type PicturePiece, SHOUT_FRAME } from "../timeline.ts";
-import { HEAD } from "./Drawn";
+import { ARCHIVE_PICTURE, B, BUILD, FRONT_FRAME, type PicturePiece, SHOUT_FRAME } from "../timeline.ts";
 
 // The real film in a window across the frame (its 4:3 picture 1080 wide), with a HUD in the
 // space around it: date and place, the clause of the proclamation he is reading, his last
 // line, and a counter for the seven "Merdeka!", which stamps on the frame each shout starts
 // (the shouts are not moved: they land where 1957 put them).
-// Fourth version, as the second: he speaks the moment the film cuts in (beat 152, the song's
-// silent bar). The side shot at the lectern pushes slowly in on his head (the name tag's ring
-// stays on it, gone by beat 159), the front shot from beat 160 (in sync with the first piece of
-// his reading), and from beat 165 the film runs unbroken, picture and sound, to the drop.
-// The build (beats 180–220): the window pushes in, its glow grows with every shout, it flickers
-// with the snare roll, and from beat 220 everything around it goes black.
+// Sixth version: the cut (beat 184) is on the archive's own wide of the stadium (47.2 s), which
+// the drawn wide before it matches line for line; he speaks 0.15 s after it; the archive itself
+// cuts to him at the lectern from the front 1.24 s later (FRONT_FRAME), where the name ring
+// comes back round his head (Merdeka.tsx) and the date and place pop in; from beat 197 the film
+// runs unbroken, picture and sound, to the drop.
+// The build (beats 212–252): the window pushes in, its glow grows with every shout, it flickers
+// with the snare roll, and from beat 252 everything around it goes black.
 
 const shoutIndex = (s: number) => SHOUT_FRAME.reduce((k, f, i) => (s >= f - 0.75 ? i : k), -1);
 
@@ -31,10 +31,6 @@ const lastRollHit = (s: number) => {
   return best;
 };
 
-// The side shot at the lectern (beats 152–160): a slow push centred on his head.
-const onLectern = (s: number) => s >= at(B.match) - 0.75 && s < at(B.front);
-export const lecternPush = (s: number) => (onLectern(s) ? 1 + 0.05 * inv(at(B.match), at(B.front), s) : 1);
-const HEAD_ORIGIN = `${(HEAD.x / 1080) * 100}% ${((HEAD.y - WIN.y) / WIN_H) * 100}%`;
 
 const Piece: React.FC<{ p: PicturePiece }> = ({ p }) => (
   <OffthreadVideo
@@ -51,8 +47,6 @@ export const ArchiveWindow: React.FC = () => {
   const tShout = k >= 0 ? s - SHOUT_FRAME[k] : 99;
   // each shout: the picture punches in (harder each time) and flashes
   const punch = k >= 0 ? 1 + (0.03 + 0.01 * k) * (1 - whip(tShout, 0, 8)) : 1;
-  // the lectern shot: a slow push on his head (it starts at exactly ×1, the drawing's frame)
-  const push = lecternPush(s);
   // the build: a slow push from the first cheer to the silence
   const build = 1 + 0.07 * easeIn(inv(at(B.cheer), at(B.mute), s));
   const flash = k >= 0 ? (0.22 + 0.03 * k) * Math.exp(-Math.max(0, tShout) / 2.5) * (tShout >= -0.75 ? 1 : 0) : 0;
@@ -72,7 +66,7 @@ export const ArchiveWindow: React.FC = () => {
         boxShadow: `0 0 ${40 + 80 * lit}px rgba(255,200,110,${0.12 + 0.5 * lit})`,
       }}
     >
-      <div style={{ position: "absolute", inset: 0, transform: `scale(${punch * push * build})`, transformOrigin: onLectern(s) ? HEAD_ORIGIN : "50% 45%" }}>
+      <div style={{ position: "absolute", inset: 0, transform: `scale(${punch * build})`, transformOrigin: "50% 45%" }}>
         {ARCHIVE_PICTURE.map((p) => (
           <Sequence key={p.id} from={p.from} durationInFrames={p.to - p.from} layout="none">
             <Piece p={p} />
@@ -92,8 +86,8 @@ export const ArchiveHud: React.FC = () => {
   const k = shoutIndex(s);
   const tShout = k >= 0 ? s - SHOUT_FRAME[k] : 99;
   const silent = easeIn(inv(at(B.mute) - 2, at(B.mute) + 3, s));
-  // the date and place come with the front shot (the name tag has gone by then)
-  const hud = pop(s - at(B.front), 6) * (1 - silent);
+  // the date and place come with the front shot (the name tag is on the right then)
+  const hud = pop(s - FRONT_FRAME, 6) * (1 - silent);
   const last = k === 6;
   const below = WIN.y + WIN_H;
   const lang = useLang();

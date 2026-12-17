@@ -41,6 +41,8 @@ export type Tone = {
   collar: string;
   head: string;
   songkok: string;
+  /** the songket band of the tengkolok */
+  band: string;
 };
 /** On the stage, lit (the colours of the third version). */
 export const LIT: Tone = {
@@ -62,6 +64,7 @@ export const LIT: Tone = {
   collar: C.navy2,
   head: "#3b2a22",
   songkok: C.ink,
+  band: "url(#mk-songket)",
 };
 /** His life: a silhouette against the sky, only the rim light gold. */
 export const SHADOW: Tone = {
@@ -83,6 +86,7 @@ export const SHADOW: Tone = {
   collar: "#0a0f1d",
   head: "#090b13",
   songkok: "#04050a",
+  band: "#0a0e1b",
 };
 
 export type Foot = { x: number; y: number; rot: number };
@@ -171,9 +175,12 @@ export const Body: React.FC<{
       {/* head in profile, facing left */}
       <path d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470], [800, 478], [848, 470], [888, 432], [892, 376]])} Z`} fill={tone.head} />
       <path d={`M ${P([[772, 372], [760, 392], [753, 401], [738, 418], [748, 425], [747, 432], [752, 438], [748, 445], [757, 458], [776, 470]])}`} {...RIM} />
-      {/* songkok */}
-      <path d={`M ${P([[770, 282], [886, 278], [892, 372], [768, 376]])} Z`} fill={tone.songkok} />
-      <path d={`M ${P([[768, 376], [770, 282], [886, 278]])}`} {...RIM} />
+      {/* the tengkolok of 1957 (sixth version, as in the archive and face.tsx): a band of pleated
+          songket over the brow, the crown rising towards the back to a peak */}
+      <path d="M 768 376 C 762 350 762 318 774 300 C 786 284 812 280 840 278 C 866 276 890 272 914 244 C 912 262 902 276 898 292 C 894 320 893 350 892 372 Z" fill={tone.songkok} />
+      <path d="M 768 376 L 892 372 L 893 344 L 765 349 Z" fill={tone.band} />
+      <path d="M 782 348 L 790 375 M 806 347 L 814 374 M 830 346 L 838 374 M 854 345 L 862 373 M 878 345 L 886 372" stroke={C.gold} strokeWidth={2} opacity={0.45} vectorEffect="non-scaling-stroke" />
+      <path d="M 768 376 C 762 350 762 318 774 300 C 786 284 812 280 840 278 C 866 276 890 272 914 244" {...RIM} />
     </>
   );
   return (

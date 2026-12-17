@@ -6,30 +6,31 @@ import { at, beatNow, isBar } from "./beat.ts";
 import { CapLines, LangContext } from "./captions";
 import { type Lang, TEXT } from "./content.ts";
 import { Grain, Land, Vignette } from "./parts";
-import { ArchiveHud, ArchiveWindow, buildDark, lecternPush } from "./scenes/Archive";
+import { ArchiveHud, ArchiveWindow, buildDark } from "./scenes/Archive";
 import { Celebration } from "./scenes/Celebration";
-import { Drawn, HEAD } from "./scenes/Drawn";
+import { Drawn } from "./scenes/Drawn";
 import { DayZero, Life } from "./scenes/Life";
+import { DRAWN_HEAD } from "./scenes/Stage";
 import { C } from "./style.ts";
-import { B } from "./timeline.ts";
+import { B, FRONT_FRAME } from "./timeline.ts";
 
-// 七声 Merdeka，第五版（2026-12-11）。JIN 看完第四版：0 天之后全部不变；开头改成童年（吉打，
-// 小时候的他望着窗外），不能出现 Merdeka、讲台、人群或独立；1903 到 1956 年的每个事件里他本人是
-// 画面中心，用第三视角看他亲身做事，字卡只作辅助；字幕语言做成参数（这次中文大字加英文小字，
-// 马来文以后做），每张字卡最多两行（一行中文、一行英文）。
-// 开头和他的一生（scenes/Life.tsx，一场一个事件，镜头在小节线上切；童年在 life/childhood.tsx）
-// → 马六甲的天数 558 翻到 0 → 第 0 天，空讲台等着 → 他走上台，双手搭上讲台（名牌圈住他的头）
-// → 鼓点骤停的那一小节对位剪辑进真实影像，他的声音同时进来 → 宣读、七声原样 → 蓄力 → 第七声
-// 的回应上最后的大 Drop → 1957 年国旗的新月和 11 角星。时间都在 timeline.ts；画面里的字在
-// content.ts；字幕语言是这个 composition 的 `lang` 参数（Root.tsx 默认 "zh"）。
+// 七声 Merdeka，第六版（2026-12-18）。JIN 看完第五版：开头太久才出字、节奏偏慢、画面和字不同步；
+// 歌只放一遍；只有他有脸（face.tsx），他的脸最重要；前置讲限制、机缘巧合、一步步走向国父。
+// 开头（孩子在窗前转过脸，第一帧就出钩子）→ 第七个儿子 → 英国、剑桥、战争、45 岁考过律师、
+// 拉萨上门、三族联盟、百姓捐金饰、伦敦签字、马六甲宣布（scenes/Life.tsx，镜头和字卡都在小节线上
+// 一起换，上方是年份）→ 558 天翻到 0 → 第 0 天，空讲台 → 第二次 Drop 他走上台 → 双手搭上讲台
+// 的特写 → 侧脸、名牌 → 他的主观视角 → 突然切画出来的大全景，线条越抖越厉害（scenes/Stage.tsx）
+// → 歌停的那一小节对位剪辑进 1957 年真实的大全景，他开口 → 档案自己切到正面，名牌再圈住他 →
+// 宣读、七声原样 → 蓄力 → 第七声的回应上最后的大 Drop → 1957 年国旗的新月和 11 角星。时间都在
+// timeline.ts；画面里的字在 content.ts；字幕语言是这个 composition 的 `lang` 参数（Root.tsx 默认 "zh"）。
 
-// short white flashes: the first drop (the college gate), day 0, the first step on the stage, the arrival, the cut, the drop
-// (sixth version, provisional: to be checked when the new shots are in)
+// short white flashes: the first drop (the college gate), day 0, the second drop (his first step on
+// the stage), the hard cut to the drawn wide, the cut to the real film, the last drop
 const FLASHES: [number, number][] = [
   [B.gate, 0.3],
   [B.day0, 0.7],
   [B.walk, 0.3],
-  [B.arrive, 0.2],
+  [B.replica, 0.25],
   [B.match, 0.45],
   [B.drop, 0.9],
 ];
@@ -44,13 +45,14 @@ const Flash: React.FC = () => {
   return a > 0.01 ? <AbsoluteFill style={{ background: "#fff6e3", opacity: a }} /> : null;
 };
 
-// A warm glow from the edges on every beat where the music drives the picture (downbeats brighter).
-// Sixth version, provisional: the first drop to the searchlights, the election to the donation,
-// the signing to day 0 (not under the war), and the ending.
+// A warm glow from the edges on every beat where the music drives the picture (downbeats brighter):
+// the first drop up to the war, the election to the donation, the signing to day 0, his walk on the
+// stage (the second drop), and the ending.
 const GLOW: [number, number, number][] = [
   [B.gate, B.war, 0.16],
   [B.alliance, B.donation, 0.16],
   [B.pen, B.day0, 0.18],
+  [B.walk, B.arrive, 0.14],
   [B.drop, B.end - 2, 0.3],
 ];
 const BeatGlow: React.FC = () => {
@@ -84,24 +86,31 @@ const StadiumText: React.FC = () => {
   );
 };
 
-// His name (beats 142–159, gone before the front shot at 160). JIN: in the second version the line seemed to point at the aide in
-// white (it ran down the light pole past the aide's cap to the top of his songkok). Now a ring
-// goes round his head (the drawn one, then the real one in the same place: the side shot's push
-// is centred on his head), and the line leaves the ring on his side, up to the label on the right.
+// His name, twice (sixth version): round his drawn head in the profile shot (beats 174–176), then
+// round his real head when the archive cuts to the front shot (FRONT_FRAME, measured on the film:
+// NEXT.md) for about seven beats. JIN, second version: the line seemed to point at the aide in
+// white; so a ring goes round his head, and the line leaves the ring on his side, up to the label
+// on the right (the aide is on the left of the lectern in the front shot).
 const LABEL_Y = 452; // the underline under the label
 const LABEL_X = 780; // the underline's left end (the line arrives here)
+type Head = { x: number; y: number; rx: number; ry: number };
+const TAGS: { from: number; to: number; head: Head; fade: boolean }[] = [
+  { from: at(B.name), to: at(B.pov), head: DRAWN_HEAD, fade: false },
+  { from: FRONT_FRAME, to: at(B.front + 7.5), head: { x: 683, y: 707, rx: 44, ry: 52 }, fade: true },
+];
 const NameTag: React.FC = () => {
   const s = useCurrentFrame();
-  if (s < at(B.name) - 0.75 || s >= at(B.front)) return null;
-  const t = s - at(B.name);
-  const gone = easeIn(inv(at(B.front - 2), at(B.front - 1), s));
+  const tag = TAGS.find((g) => s >= g.from - 0.75 && s < g.to);
+  if (!tag) return null;
+  const t = s - tag.from;
+  const gone = tag.fade ? easeIn(inv(tag.to - 8, tag.to - 1, s)) : 0;
   const ring = easeInOut(inv(-0.75, 9, t));
   const lead = easeInOut(inv(5, 13, t));
   const under = easeInOut(inv(10, 18, t));
   const label = pop(t - 10, 7);
-  const zoom = lecternPush(s);
-  const rx = HEAD.rx * zoom;
-  const ry = HEAD.ry * zoom;
+  const HEAD = tag.head;
+  const rx = HEAD.rx;
+  const ry = HEAD.ry;
   // where the line leaves the ring (upper right, away from the aide and the light pole)
   const a = -0.8;
   const x0 = HEAD.x + rx * Math.cos(a);
