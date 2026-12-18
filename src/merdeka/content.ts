@@ -17,6 +17,11 @@ export type Lang = "zh" | "ms";
 export type Cap = { zh: string; en: string; ms?: string };
 
 export const TEXT = {
+  // the title over the opening shot (Life.tsx Hook). JIN after the sixth version (2026-12-18): a
+  // title that says what this child would do, "这个孩子独立了整个马来西亚", to catch the eye. In 1957
+  // it was Malaya that became independent (Malaysia was formed in 1963, with Sabah and Sarawak),
+  // as the film's last card says; JIN chose this wording
+  hook: { zh: "这个孩子，后来带领马来亚独立", en: "This child went on to lead Malaya to independence" } as Cap,
   // the opening and his life (Life.tsx), in the order they appear; timeline.ts CAPTIONS times them
   caps: {
     child: { zh: "没人想到，这个孩子会改变一个国家。", en: "No one imagined this child would change a nation." },

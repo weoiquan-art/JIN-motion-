@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { clamp, easeIn, inv, lerp, whip } from "../../postcode/anim.ts";
 import { at, beatNow } from "../beat.ts";
-import { CapCard, mainOf, useLang } from "../captions";
+import { CapCard, CapLines, mainOf, useLang } from "../captions";
 import { TEXT } from "../content.ts";
 import { CHILDHOOD } from "../life/childhood";
 import { KitDefs, type Shot } from "../life/kit";
@@ -110,6 +110,24 @@ const YearLine: React.FC<{ s: number; b: number }> = ({ s, b }) => {
   );
 };
 
+// The title over the opening shot, at the top in gold (JIN, after the sixth version: a title that
+// catches the eye). Whole from the first frame, so that frame can be the cover; settles in over
+// half a beat; gone on the cut to the sons (beat 8), with the card under it.
+const Hook: React.FC<{ s: number }> = ({ s }) => {
+  const to = at(B.sons);
+  if (s >= to) return null;
+  const out = clamp((s - (to - 3)) / 3);
+  const settle = 1 + 0.04 * (1 - clamp(s / 14)) ** 3;
+  return (
+    <>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 440, opacity: 0.9 * (1 - out), background: "radial-gradient(ellipse 72% 62% at 50% 38%, rgba(3,5,10,0.92), rgba(3,5,10,0) 100%)" }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 150, opacity: 1 - out, transform: `scale(${settle})`, transformOrigin: "50% 0%" }}>
+        <CapLines cap={TEXT.hook} big={72} small={34} gold strong />
+      </div>
+    </>
+  );
+};
+
 // ------------------------------------------------------------------ the scene
 export const Life: React.FC = () => {
   const s = useCurrentFrame();
@@ -127,6 +145,7 @@ export const Life: React.FC = () => {
       {CAPTIONS.map((c) => (
         <CapCard key={c.id} cap={TEXT.caps[c.id]} s={s} from={at(c.from)} to={at(c.to)} />
       ))}
+      <Hook s={s} />
       <YearLine s={s} b={b} />
       <Counter s={s} b={b} />
       {/* the last beat: the frame fills with light just before day 0 */}
