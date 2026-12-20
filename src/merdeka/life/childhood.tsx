@@ -196,12 +196,13 @@ const Son: React.FC<{ i: number; gold?: number }> = ({ i, gold = 0 }) => {
     </g>
   );
 };
-/** A son's number above his head, popping on its beat. */
-const Count: React.FC<{ i: number; t: number; size?: number; dy?: number }> = ({ i, t, size = 120, dy = 70 }) => {
+/** A son's number above his head (or at x, baseline y), popping on its beat; `shade` lifts it off a light ground. */
+const Count: React.FC<{ i: number; t: number; size?: number; dy?: number; x?: number; y?: number; shade?: boolean }> = ({ i, t, size = 120, dy = 70, x = SON_X(i), y = sonTop(i) - dy, shade = false }) => {
   if (t < -0.75) return null;
   const k = whip(t, 0.35, 8);
+  const glow = "drop-shadow(0 0 18px rgba(255,200,110,0.55))";
   return (
-    <text x={SON_X(i)} y={sonTop(i) - dy} textAnchor="middle" fontFamily={SERIF} fontWeight={900} fontSize={size} fill={C.gold} opacity={clamp(k * 1.4)} transform={`translate(${SON_X(i)} ${sonTop(i) - dy - size * 0.35}) scale(${lerp(1.6, 1, k)}) translate(${-SON_X(i)} ${-(sonTop(i) - dy - size * 0.35)})`} style={{ filter: "drop-shadow(0 0 18px rgba(255,200,110,0.55))" }}>
+    <text x={x} y={y} textAnchor="middle" fontFamily={SERIF} fontWeight={900} fontSize={size} fill={C.gold} opacity={clamp(k * 1.4)} transform={`translate(${x} ${y - size * 0.35}) scale(${lerp(1.6, 1, k)}) translate(${-x} ${-(y - size * 0.35)})`} style={{ filter: shade ? `drop-shadow(0 6px 12px rgba(0,0,0,0.8)) ${glow}` : glow }}>
       {SONS[i].k}
     </text>
   );
@@ -234,52 +235,47 @@ const sons: Shot = (t) => {
   );
 };
 
-const seven: Shot = (t) => {
-  // the cut lands on him: he lights up gold, the "7" over him, the camera pushing in
-  const gold = easeOut(clamp(t.lb / 0.5));
-  return (
-    <g>
-      <HallDefs />
-      <View cam={camAt(easeOut(t.u), [SON_X(6) - 120, 1340, 1.6], [SON_X(6) - 30, 1370, 1.95])}>
-        <Hall s={t.s} />
-        <Glow id="ch-gold" x={SON_X(6)} y={1330} rx={420 * (0.6 + 0.4 * gold)} ry={560} opacity={0.95 * gold} />
-        {SONS.map((_, i) => (
-          <Son key={i} i={i} gold={i === 6 ? gold : 0} />
-        ))}
-        {SONS.slice(0, 6).map((_, i) => (
-          <Count key={i} i={i} t={99} />
-        ))}
-        <Count i={6} t={t.lb * FPB} size={230} dy={60} />
-      </View>
-    </g>
-  );
-};
-
-// ------------------------------------------------------------------ 20: his portrait behind the boy
+// ------------------------------------------------------------------ 16: the seventh son, and the man he became
 // JIN after the seventh version: once the count reaches the seventh son, his portrait appears behind
-// him, suddenly, for authority: black and white, like an ID photo, a little side-on. JIN chose the
-// formal portrait on Wikimedia Commons, "File:Tunku_abd_rahman.jpg" (1957 or earlier; found in
-// J. S. Jessy's "History of Malaya (1400-1959)", 1960; PD-UKGov there). tunku-2x.png is that photo
-// with its top and sides padded with the backdrop (the photo's top edge cuts the songkok), a soft
-// oval alpha and a 2x Lanczos upscale (case record, eighth version); public/merdeka/ is not committed.
+// him, for authority: black and white, like an ID photo, a little side-on. JIN chose the formal
+// portrait on Wikimedia Commons, "File:Tunku_abd_rahman.jpg" (1957 or earlier; found in J. S. Jessy's
+// "History of Malaya (1400-1959)", 1960; PD-UKGov there). tunku-2x.png is that photo with its top and
+// sides padded with the backdrop (the photo's top edge cuts the songkok), a soft oval alpha and a 2x
+// Lanczos upscale (case record, eighth version); public/merdeka/ is not committed.
+// JIN after the eighth version (where it came a bar later, on a hard cut): it should already be there
+// with the "7", brought in by an animation, and no text over his face.
 const PORTRAIT = { src: "merdeka/portrait/tunku-2x.png", w: 1288, h: 1406, face: [575, 761] };
-/** The portrait in screen space: its face (between the eyes and the mouth) at (x, y), `k` times its 2x size. */
-const Portrait: React.FC<{ x: number; y: number; k: number; a: number }> = ({ x, y, k, a }) => {
+/**
+ * The portrait in screen space: its face (between the eyes and the mouth) at (x, y), `k` times its 2x
+ * size. `reveal` 0–1 opens it in a soft circle growing out of `from` (screen); `dev` 0–1 develops it
+ * from a pale, soft, warm print to the finished black and white.
+ */
+const Portrait: React.FC<{ x: number; y: number; k: number; reveal?: number; dev?: number; from?: [number, number] }> = ({ x, y, k, reveal = 1, dev = 1, from = [x, y] }) => {
   const w = PORTRAIT.w * k;
   const h = PORTRAIT.h * k;
+  const left = x - PORTRAIT.face[0] * k;
+  const top = y - PORTRAIT.face[1] * k;
+  // 1,900 px with a 420 px soft edge clears every corner of the photo from anywhere near the boy
+  const r = 1900 * reveal;
+  const mask = reveal < 1 ? `radial-gradient(circle at ${(from[0] - left).toFixed(1)}px ${(from[1] - top).toFixed(1)}px, #000 ${Math.max(0, r - 420).toFixed(1)}px, transparent ${r.toFixed(1)}px)` : undefined;
+  const filter = dev < 1 ? `sepia(${lerp(0.95, 0.4, dev).toFixed(3)}) brightness(${lerp(2.1, 0.8, dev).toFixed(3)}) contrast(${lerp(0.45, 1.12, dev).toFixed(3)}) blur(${lerp(7, 0, dev).toFixed(2)}px)` : "sepia(0.4) brightness(0.8) contrast(1.12)";
   return (
-    <foreignObject x={x - PORTRAIT.face[0] * k} y={y - PORTRAIT.face[1] * k} width={w} height={h}>
-      <Img src={staticFile(PORTRAIT.src)} style={{ display: "block", width: w, height: h, opacity: a, filter: "sepia(0.4) brightness(0.8) contrast(1.12)" }} />
+    <foreignObject x={left} y={top} width={w} height={h}>
+      <Img src={staticFile(PORTRAIT.src)} style={{ display: "block", width: w, height: h, filter, WebkitMaskImage: mask, maskImage: mask }} />
     </foreignObject>
   );
 };
 
-const portrait: Shot = (t) => {
-  // a hard cut on the kick to a wider look: the hall falls dark, the portrait fills the back of the
-  // frame, the boy alone in front of it in gold; the camera eases in, the portrait (far) slower
+const seven: Shot = (t) => {
+  // a cut on the "7" to the boy in front of the hall: he lights up gold, his light bursts out behind
+  // him and the photograph opens in it, pale and soft, then develops while the hall falls dark and
+  // the other sons' numbers go (about two beats); the "7" stands at his side, below the man's chin;
+  // the camera eases in, the portrait (far) slower
   const e = easeInOut(t.u);
-  const cam: [number, number, number] = [SON_X(6), lerp(1300, 1292, e), lerp(1.25, 1.33, e)];
-  const pop = whip(t.lb * FPB, 0.3, 8);
+  const cam: [number, number, number] = [SON_X(6), lerp(1300, 1290, e), lerp(1.22, 1.34, e)];
+  const gold = easeOut(clamp(t.lb / 0.5));
+  const flare = clamp(t.lb / 0.15) * Math.exp(-t.lb * 2.2);
+  const dark = easeOut(clamp(t.lb / 1.2));
   return (
     <g>
       <HallDefs />
@@ -288,15 +284,21 @@ const portrait: Shot = (t) => {
         {SONS.slice(0, 6).map((_, i) => (
           <Son key={i} i={i} />
         ))}
+        <g opacity={1 - dark}>
+          {SONS.slice(0, 6).map((_, i) => (
+            <Count key={i} i={i} t={99} />
+          ))}
+        </g>
       </View>
-      <rect width={1080} height={1920} fill="#05070c" opacity={0.74} />
-      <Portrait x={600} y={lerp(590, 582, e)} k={lerp(1, 1.025, e) * lerp(1.06, 1, pop)} a={clamp(pop * 1.6)} />
+      <rect width={1080} height={1920} fill="#05070c" opacity={0.74 * dark} />
+      <Portrait x={600} y={lerp(590, 580, e)} k={lerp(1, 1.035, e)} reveal={easeOut(clamp(t.lb / 1.8))} dev={easeOut(clamp(t.lb / 2.2))} from={[540, 940]} />
       <View cam={cam}>
-        <Glow id="ch-gold" x={SON_X(6)} y={1340} rx={300} ry={420} opacity={0.75} />
-        <Son i={6} gold={1} />
+        <Glow id="ch-gold" x={SON_X(6)} y={1340} rx={300 + 420 * flare} ry={420 + 520 * flare} opacity={0.75 * gold + 0.25 * flare} />
+        <Son i={6} gold={gold} />
+        <Count i={6} t={t.lb * FPB} size={250} x={SON_X(6) + 170} y={1425} shade />
       </View>
     </g>
   );
 };
 
-export const CHILDHOOD: Record<string, Shot> = { window: window_, sons, seven, portrait };
+export const CHILDHOOD: Record<string, Shot> = { window: window_, sons, seven };

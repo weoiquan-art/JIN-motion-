@@ -44,8 +44,7 @@ export const B = {
   open: 0,
   // 2 his life: each shot a limit on him, the twist of fate, or a step towards the role
   sons: 8, // seven sons in a row, counted on the beats (1–6 on beats 10–15)
-  seven: 16, // the youngest lights up gold: "7"
-  portrait: 20, // the phrase's hardest kick: his portrait (black and white, 1957 or earlier) behind the boy (eighth version)
+  seven: 16, // the youngest lights up gold: "7", and his portrait (black and white, 1957 or earlier) opens behind him (ninth version; the eighth had it on beat 20)
   england: 24, // 1920, on the song's fill: down from a grey spire to him, small
   lamp: 32, // the song's verse: a lamp at night, a book onto the pile on each of beats 33–37
   books: 33, // (eighth version) close on the pile as the book lands, a book a beat
@@ -118,7 +117,6 @@ export const SHOTS = [
   { id: "window", from: B.open },
   { id: "sons", from: B.sons },
   { id: "seven", from: B.seven },
-  { id: "portrait", from: B.portrait },
   { id: "spire", from: B.england },
   { id: "lamp", from: B.lamp },
   { id: "gate", from: B.gate },
@@ -173,7 +171,7 @@ export const CAPTIONS: { id: CapId; from: number; to: number }[] = [
 export const YEARS: { at: number; year: number | null; from?: number; rollTo?: number }[] = [
   { at: B.open, year: null },
   { at: B.sons, year: 1903 },
-  // the seventh son: the big gold "7" takes the top of the picture
+  // the seventh son: his portrait takes the top of the picture, the big gold "7" stands at his side
   { at: B.seven, year: null },
   { at: B.england, year: 1920 },
   { at: B.gate, year: 1925 },
@@ -325,8 +323,7 @@ export const STEPS = Array.from({ length: B.arrive - B.walk + 1 }, (_, i) => B.w
 export type Cue = { beat: number; frame: number; kind: "cut" | "shout" | "text" | "hit" | "move"; what: string };
 const SHOT_WHAT: Record<string, string> = {
   sons: "七个儿子排成一排（1–6 一拍一个）",
-  seven: "第七个亮起金光：7",
-  portrait: "重底鼓：他身后出现国父的黑白肖像",
+  seven: "第七个亮起金光：7，他身后的光里显出国父的黑白肖像",
   spire: "1920：从英国的尖塔摇下来，落到他身上",
   lamp: "台灯，书一拍一本往上堆",
   gate: "剑桥大门打开，他穿着袍子走出来",

@@ -584,8 +584,6 @@ const POPS = ["tech_glass_pop_01", "tech_glass_pop_02", "tech_glass_pop_03"];
 for (let i = 0; i < 6; i++) hit(POPS[i % 3], tOf(B.sons + 2 + i), 0.12 + 0.01 * i);
 hit("tech_glass_pop_03", tOf(B.seven), 0.2);
 hit("cutaway_sub_hit_02", tOf(B.seven), 0.2);
-// his portrait behind the boy, on the phrase's hardest kick (eighth version)
-hit("cutaway_sub_hit_01", tOf(B.portrait), 0.24);
 // England: the camera tilts down the spire
 hit("map_line_whoosh_03", tOf(B.england), 0.14);
 // the college gate opens
