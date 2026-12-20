@@ -2,7 +2,9 @@ import React from "react";
 import { clamp, easeInOut, hash, inv, lerp } from "../../postcode/anim.ts";
 import { Face } from "../face";
 import { OTHER, Person, TUNKU } from "../person";
-import { camAt, Glow, Lin, LowFade, Palm, Rad, type Shot, View } from "./kit";
+import { B } from "../timeline.ts";
+import { Mirror, sub } from "./close";
+import { camAt, Glow, Lin, LowFade, Palm, Rad, type Shot, type ShotT, View } from "./kit";
 import { SIT, Window } from "./sets";
 
 // 1949–1951 (Wikipedia, "Tunku Abdul Rahman"; Perdana for "finally qualified" in 1949; the Inner
@@ -147,7 +149,66 @@ const Doorway: React.FC<{ s: number }> = ({ s }) => (
 const RAZAK_X = 860;
 const razakAt = (S: number) => DOOR.y1 - 104 * S;
 
-const razak: Shot = (t) => {
+/** Razak's shoulder and head from behind, close, out of focus (on the left; mirror it for the right). */
+const ShoulderFromBehind: React.FC<{ id: string }> = ({ id }) => (
+  <g filter={`url(#${id})`}>
+    <path d="M -60 1920 L -60 1330 C -20 1210 120 1170 230 1190 C 330 1210 380 1300 390 1420 L 420 1920 Z" fill="#05070d" />
+    <ellipse cx={150} cy={1010} rx={140} ry={160} fill="#05070d" />
+    <path d="M 30 930 L 40 800 L 262 790 L 270 920 Z" fill="#05070d" />
+  </g>
+);
+
+// eighth version: wide, Razak at the door asks (72) → over Razak's shoulder: he shakes his head and
+// points at Razak (76)
+const razak: Shot = (t) => (t.b >= B.over ? razakOver(sub(t, B.over - B.razak, B.refuse - B.over)) : razakWide(t));
+
+/** Beats 76–80 (lb 0 is beat 76): over Razak's shoulder (out of focus on the right), closer on him in
+ *  his armchair: he shakes his head (0.2–1.6), then points at Razak (from 1.8). */
+const razakOver = (t: ShotT) => {
+  const S = 3.6;
+  const shakeOn = t.lb > 0.2 && t.lb < 1.6;
+  const shake = shakeOn ? Math.cos((2 * Math.PI * 2 * (t.lb - 0.2)) / 1.4) : 1;
+  const point = easeInOut(inv(1.8, 2.4, t.lb));
+  const hy = 1300 - 58 * S;
+  return (
+    <g>
+      <defs>
+        <Rad id="rt-lamp" color="#ffcf87" mid={0.35} />
+        <filter id="rt-soft2" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="9" />
+        </filter>
+      </defs>
+      <View cam={camAt(t.u, [400, 950, 1.35], [405, 940, 1.42])}>
+        <FrontRoom s={t.s} />
+        {ARMCHAIR(250, hy, S, 1)}
+        <Person
+          {...TUNKU}
+          {...SIT}
+          x={250}
+          y={hy}
+          s={S}
+          hat="songkok"
+          dress="baju"
+          lean={lerp(-4, 12, point)}
+          head={6}
+          turnHead={lerp(0.55, 1, (shake + 1) / 2)}
+          armN={{ a: lerp(30, 86, point), b: lerp(40, 4, point) }}
+          armF={{ a: 24, b: 50 }}
+          light={[1, -0.3]}
+          rimW={3.6}
+        />
+      </View>
+      <g transform="translate(100 0)">
+        <Mirror>
+          <ShoulderFromBehind id="rt-soft2" />
+        </Mirror>
+      </g>
+      <LowFade y0={1200} />
+    </g>
+  );
+};
+
+const razakWide: Shot = (t) => {
   // Razak at the door asks (beats 0–4); he shakes his head (4.2–5.6) and points at Razak (from 5.8)
   const S = 2.2;
   const talk = t.lb < 4 ? Math.sin(t.s * 0.35) : 0;
@@ -186,11 +247,11 @@ const razak: Shot = (t) => {
 };
 
 const refuse: Shot = (t) => {
-  // closer on Razak in the doorway, over his shoulder (out of focus on the left): Razak shakes his
-  // head (beats 0.2–1.8), then puts his hand on his chest, "me? too young" (from 2)
+  // closer on Razak in the doorway, over his shoulder (out of focus on the left): Razak puts his hand
+  // on his chest, "me?" (beat 0.4), then shakes his head on the song's heavy kick (beat 82): too young
   const S = 2.2;
-  const shake = t.lb > 0.2 && t.lb < 1.8 ? Math.cos((t.lb - 0.2) * Math.PI * 3) : 1;
-  const self = easeInOut(inv(2, 2.5, t.lb));
+  const shake = t.lb > 2 && t.lb < 3.2 ? Math.cos((2 * Math.PI * 2 * (t.lb - 2)) / 1.2) : 1;
+  const self = easeInOut(inv(0.4, 0.9, t.lb));
   return (
     <g>
       <defs>
@@ -218,9 +279,10 @@ const refuse: Shot = (t) => {
 
 // ------------------------------------------------------------------ 96 his face: he nods
 const nod: Shot = (t) => {
-  // he holds for a beat, then nods on beat 1, and again, smaller, on beat 2
+  // he holds for a beat, then nods on beat 1, and again, smaller, on beat 2 (eighth version: down; the
+  // seventh lifted his chin, the sign of face.tsx's tilt read the wrong way round)
   const dip = (k: number, depth: number) => (t.lb >= k ? Math.sin(Math.PI * clamp((t.lb - k) / 0.7)) * depth : 0);
-  const tilt = -2 - dip(1, 9) - dip(2, 6);
+  const tilt = -2 + dip(1, 9) + dip(2, 6);
   return (
     <g>
       <defs>

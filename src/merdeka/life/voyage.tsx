@@ -1,6 +1,8 @@
 import React from "react";
 import { clamp, easeIn, easeOut, hash, inv, lerp } from "../../postcode/anim.ts";
 import { Person, TUNKU, walkPose, walkSpeed } from "../person";
+import { B } from "../timeline.ts";
+import { gateGown, lampBooks, lampFace, sub } from "./close";
 import { camAt, Egret, Rad, type Shot, View } from "./kit";
 import { Chair, Desk, DESK_TOP, DeskLamp, OpenBook, SIT, SIT_FLOOR, Sky, Window } from "./sets";
 
@@ -169,7 +171,13 @@ const lampDefs = (
   </defs>
 );
 
+// eighth version: wide (32) → close on the pile as the books land (33) → his face (37)
 const lamp: Shot = (t) => {
+  if (t.b >= B.study) return lampFace(sub(t, B.study - B.lamp, B.gate - B.study));
+  if (t.b >= B.books) return lampBooks(sub(t, B.books - B.lamp, B.study - B.books));
+  return lampWide(t);
+};
+const lampWide: Shot = (t) => {
   const S = 2.6;
   const hx = 360;
   const hy = 1130;
@@ -266,7 +274,12 @@ const Gatehouse: React.FC<{ fill: string; hi: string }> = ({ fill, hi }) => (
   </g>
 );
 
+// eighth version: wide, the doors open (40) → close on him in the gown (42) → wide, he walks on (46)
 const gate: Shot = (t) => {
+  if (t.b >= B.gown && t.b < B.walkOut) return gateGown(sub(t, B.gown - B.gate, B.walkOut - B.gown));
+  return gateWide(t);
+};
+const gateWide: Shot = (t) => {
   const S = 1.5;
   const cyc = walkSpeed();
   // 8 beats: the doors swing open on the beat, he walks out of the

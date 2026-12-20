@@ -37,7 +37,8 @@ export type FaceProps = {
   gaze?: number;
   /** the gold rim from behind, 0…1 */
   rim?: number;
-  /** chin up, degrees (about the neck) */
+  /** degrees about the neck, the whole bust turning: positive brings his face down (a nod), negative
+   *  lifts the chin (checked on the renders of the eighth version; this said "chin up" before) */
   tilt?: number;
   x?: number;
   y?: number;

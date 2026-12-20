@@ -1,5 +1,7 @@
 import { easeIn, easeInOut, hash, inv, lerp } from "../../postcode/anim.ts";
 import { Person, TUNKU } from "../person";
+import { B } from "../timeline.ts";
+import { lidSnap, pageTurn, rainFace, sub } from "./close";
 import { camAt, Rad, type Shot, View } from "./kit";
 import { Books, Chair, Desk, DESK_TOP, GlassRain, OpenBook, SIT, SIT_FLOOR, Window } from "./sets";
 
@@ -9,7 +11,10 @@ import { Books, Chair, Desk, DESK_TOP, GlassRain, OpenBook, SIT, SIT_FLOOR, Wind
 //   52 recall  the war: he reads the telegram and closes his case on beat 54
 
 // ------------------------------------------------------------------ 148 London 1938: rain on the window
-const rain: Shot = (t) => {
+// eighth version: close through the rain on the glass (48) → the law book, a page turns (50)
+const rain: Shot = (t) => (t.b >= B.page ? pageTurn(sub(t, B.page - B.rain, B.recall - B.page)) : rainFace(sub(t, 0, B.page - B.rain)));
+// the seventh version's wide of the room (kept for reference; not drawn in the eighth)
+export const rainWide: Shot = (t) => {
   const S = 2.4;
   const hx = 700; // he faces left, the window behind him to the right
   const hy = 1140;
@@ -54,7 +59,9 @@ const rain: Shot = (t) => {
 };
 
 // ------------------------------------------------------------------ 168 the recall: the case closes
-const recall: Shot = (t) => {
+// eighth version: wide, the telegram (52) → close, the lid slams on the beat (54)
+const recall: Shot = (t) => (t.b >= B.lid ? lidSnap(sub(t, B.lid - B.recall, B.war - B.lid)) : recallWide(t));
+const recallWide: Shot = (t) => {
   const S = 2.4;
   const hx = 420;
   const hy = 1060;

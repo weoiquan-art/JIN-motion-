@@ -1,6 +1,8 @@
 import React from "react";
 import { clamp, easeOut, hash, inv, lerp } from "../../postcode/anim.ts";
 import { Person, TUNKU } from "../person";
+import { B } from "../timeline.ts";
+import { sub, warFace } from "./close";
 import { Glow, Lin, Palm, Rad, type Shot } from "./kit";
 
 // 1941 (Wikipedia, "Japanese occupation of Malaya"): on 8 December Japan lands at Kota Bharu and
@@ -45,7 +47,14 @@ const House: React.FC<{ x: number; k: number }> = ({ x, k }) => (
   </g>
 );
 
+// eighth version: wide (56) → his face in the fire of the bomb (58) → closer, the next bomb (60) → wide,
+// the last bomb (61) → black (62)
 const searchlights: Shot = (t) => {
+  if (t.b >= B.fire && t.b < B.fire2) return warFace(sub(t, B.fire - B.war, B.fire2 - B.fire), 0);
+  if (t.b >= B.fire2 && t.b < B.night) return warFace(sub(t, B.fire2 - B.war, B.night - B.fire2), 1);
+  return searchlightsWide(t);
+};
+const searchlightsWide: Shot = (t) => {
   if (t.lb >= 6) return <rect x={0} y={0} width={1080} height={1920} fill="#000" />;
   // the fires on the horizon flare on beats 2, 4 and 5 (the bombs in the mix)
   const flare = [2, 4, 5].reduce((acc, k) => Math.max(acc, t.lb >= k ? Math.exp(-(t.lb - k) * 2.4) : 0), 0);

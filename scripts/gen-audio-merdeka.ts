@@ -379,7 +379,17 @@ const rain = (dur: number, fadeIn: number, fadeOut: number) => {
   const [t0, len] = span(B.rain, B.war);
   fxAdd("rain on the window, London 1938", t0, rain(len, 0.6, 0.08), -12, -0.1);
 }
-// 54 he shuts his case (kedah.tsx recall: the lid comes down on beat 2)
+// 50 the law book: a page turns on the beat (eighth version: close on the book)
+const pageFlip = () => {
+  const bp = filt("bp", 3800, 0.9);
+  const hp = filt("hp", 1200);
+  return make(0.34, (tt) => {
+    const env = Math.min(1, tt / 0.012) * Math.exp(-tt / 0.09) + 0.35 * Math.exp(-(((tt - 0.17) / 0.05) ** 2));
+    return (bp(rnd()) * 0.8 + hp(rnd()) * 0.3) * env;
+  });
+};
+fxAdd("a page of the law book turns", tOf(B.page), pageFlip(), -10, 0.1);
+// 54 he shuts his case (kedah.tsx recall: the lid comes down on beat 2; eighth version: close on the case)
 const thud = (f: number, knock: number) => {
   const bp = filt("bp", 450, 1.2);
   const hp = filt("hp", 3000);
@@ -574,6 +584,8 @@ const POPS = ["tech_glass_pop_01", "tech_glass_pop_02", "tech_glass_pop_03"];
 for (let i = 0; i < 6; i++) hit(POPS[i % 3], tOf(B.sons + 2 + i), 0.12 + 0.01 * i);
 hit("tech_glass_pop_03", tOf(B.seven), 0.2);
 hit("cutaway_sub_hit_02", tOf(B.seven), 0.2);
+// his portrait behind the boy, on the phrase's hardest kick (eighth version)
+hit("cutaway_sub_hit_01", tOf(B.portrait), 0.24);
 // England: the camera tilts down the spire
 hit("map_line_whoosh_03", tOf(B.england), 0.14);
 // the college gate opens

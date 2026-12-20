@@ -1,4 +1,5 @@
 import React from "react";
+import { Img, staticFile } from "remotion";
 import { clamp, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
 import { FPB } from "../beat.ts";
 import { Face } from "../face";
@@ -15,6 +16,7 @@ import { camAt, Egret, Glow, Lin, Motes, Palm, Rad, type Shot, View } from "./ki
 //   8   sons    seven sons in a row in the palace; the camera steps along them, counting 1–6 on
 //               the beats (10–15)
 //   16  seven   the seventh, the youngest of them, lights up gold: "7"
+//   20  portrait  (eighth version) on the phrase's hardest kick: his portrait behind the boy
 // The room, the view and the hall are staging (no source describes them). The seven sons are a
 // picture of "the seventh son" (Wikipedia, "Tunku Abdul Rahman"): the Sultan had more children
 // (45 in all), so the film counts sons only, and their heights are invented.
@@ -253,4 +255,48 @@ const seven: Shot = (t) => {
   );
 };
 
-export const CHILDHOOD: Record<string, Shot> = { window: window_, sons, seven };
+// ------------------------------------------------------------------ 20: his portrait behind the boy
+// JIN after the seventh version: once the count reaches the seventh son, his portrait appears behind
+// him, suddenly, for authority: black and white, like an ID photo, a little side-on. JIN chose the
+// formal portrait on Wikimedia Commons, "File:Tunku_abd_rahman.jpg" (1957 or earlier; found in
+// J. S. Jessy's "History of Malaya (1400-1959)", 1960; PD-UKGov there). tunku-2x.png is that photo
+// with its top and sides padded with the backdrop (the photo's top edge cuts the songkok), a soft
+// oval alpha and a 2x Lanczos upscale (case record, eighth version); public/merdeka/ is not committed.
+const PORTRAIT = { src: "merdeka/portrait/tunku-2x.png", w: 1288, h: 1406, face: [575, 761] };
+/** The portrait in screen space: its face (between the eyes and the mouth) at (x, y), `k` times its 2x size. */
+const Portrait: React.FC<{ x: number; y: number; k: number; a: number }> = ({ x, y, k, a }) => {
+  const w = PORTRAIT.w * k;
+  const h = PORTRAIT.h * k;
+  return (
+    <foreignObject x={x - PORTRAIT.face[0] * k} y={y - PORTRAIT.face[1] * k} width={w} height={h}>
+      <Img src={staticFile(PORTRAIT.src)} style={{ display: "block", width: w, height: h, opacity: a, filter: "sepia(0.4) brightness(0.8) contrast(1.12)" }} />
+    </foreignObject>
+  );
+};
+
+const portrait: Shot = (t) => {
+  // a hard cut on the kick to a wider look: the hall falls dark, the portrait fills the back of the
+  // frame, the boy alone in front of it in gold; the camera eases in, the portrait (far) slower
+  const e = easeInOut(t.u);
+  const cam: [number, number, number] = [SON_X(6), lerp(1300, 1292, e), lerp(1.25, 1.33, e)];
+  const pop = whip(t.lb * FPB, 0.3, 8);
+  return (
+    <g>
+      <HallDefs />
+      <View cam={cam}>
+        <Hall s={t.s} />
+        {SONS.slice(0, 6).map((_, i) => (
+          <Son key={i} i={i} />
+        ))}
+      </View>
+      <rect width={1080} height={1920} fill="#05070c" opacity={0.74} />
+      <Portrait x={600} y={lerp(590, 582, e)} k={lerp(1, 1.025, e) * lerp(1.06, 1, pop)} a={clamp(pop * 1.6)} />
+      <View cam={cam}>
+        <Glow id="ch-gold" x={SON_X(6)} y={1340} rx={300} ry={420} opacity={0.75} />
+        <Son i={6} gold={1} />
+      </View>
+    </g>
+  );
+};
+
+export const CHILDHOOD: Record<string, Shot> = { window: window_, sons, seven, portrait };

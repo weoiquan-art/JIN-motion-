@@ -45,18 +45,29 @@ export const B = {
   // 2 his life: each shot a limit on him, the twist of fate, or a step towards the role
   sons: 8, // seven sons in a row, counted on the beats (1–6 on beats 10–15)
   seven: 16, // the youngest lights up gold: "7"
+  portrait: 20, // the phrase's hardest kick: his portrait (black and white, 1957 or earlier) behind the boy (eighth version)
   england: 24, // 1920, on the song's fill: down from a grey spire to him, small
   lamp: 32, // the song's verse: a lamp at night, a book onto the pile on each of beats 33–37
+  books: 33, // (eighth version) close on the pile as the book lands, a book a beat
+  study: 37, // (eighth version) close on his face under the lamp; on 38 his head goes down
   bow: 38, // his head goes down and stays down
   gate: 40, // 1925: the college gate opens, out he comes in a gown
-  rain: 48, // London 1938: rain on the window, the law books
+  gown: 42, // (eighth version) close on him in the cap and gown, walking into the light
+  walkOut: 46, // (eighth version) wide again: he walks on out of the gate
+  rain: 48, // London 1938: rain on the window, the law books (eighth version: close, through the glass)
+  page: 50, // (eighth version) close on the law book: a page turns on the beat
   recall: 52, // the news of the war: he shuts his case on the beat
+  lid: 54, // (eighth version) close on the case: the lid slams on the beat
   war: 56, // 1941: searchlights sweeping on the beats
+  fire: 58, // (eighth version) a bomb: his face in the firelight
+  fire2: 60, // (eighth version) the next bomb: closer on his face
+  night: 61, // (eighth version) wide again, the last bomb
   black: 62, // black; the song muffled for its last two beats before the chorus (it has no gap of its own here)
   exam: 64, // the song's chorus bursts in: the exam hall, his pen goes down on the beat …
   relief: 68, // … his face: he looks up, relieved
   razak: 72, // 1951: Abdul Razak at his door; he shakes his head, points at Razak
-  refuse: 80, // Razak shakes his head, points at himself
+  over: 76, // (eighth version) over Razak's shoulder: he shakes his head, points at Razak
+  refuse: 80, // Razak points at himself; on the heavy kick of 82 he shakes his head
   nod: 84, // his face: a beat's pause, then the nod
   alliance: 88, // three hands; the 52 seats light up on the beats
   donation: 96, // the song's voice comes in, its sub-bass goes: the people's gold into the box, a piece a beat
@@ -107,6 +118,7 @@ export const SHOTS = [
   { id: "window", from: B.open },
   { id: "sons", from: B.sons },
   { id: "seven", from: B.seven },
+  { id: "portrait", from: B.portrait },
   { id: "spire", from: B.england },
   { id: "lamp", from: B.lamp },
   { id: "gate", from: B.gate },
@@ -314,6 +326,7 @@ export type Cue = { beat: number; frame: number; kind: "cut" | "shout" | "text" 
 const SHOT_WHAT: Record<string, string> = {
   sons: "七个儿子排成一排（1–6 一拍一个）",
   seven: "第七个亮起金光：7",
+  portrait: "重底鼓：他身后出现国父的黑白肖像",
   spire: "1920：从英国的尖塔摇下来，落到他身上",
   lamp: "台灯，书一拍一本往上堆",
   gate: "剑桥大门打开，他穿着袍子走出来",
@@ -323,7 +336,7 @@ const SHOT_WHAT: Record<string, string> = {
   exam: "歌的副歌冲出来（闪白）：考场，他放下笔",
   relief: "他的脸：抬头松一口气",
   razak: "1951：拉萨上门，他摇头，指向拉萨",
-  refuse: "拉萨摇头，指着自己",
+  refuse: "拉萨指着自己；第 82 拍重底鼓上摇头",
   nod: "他的脸：停一拍，点头",
   alliance: "三只手握在一起，52 席一拍一拍亮",
   donation: "百姓的金饰落进箱子，一拍一件",
@@ -332,7 +345,21 @@ const SHOT_WHAT: Record<string, string> = {
   face: "他的脸：举起手宣布",
   countdown: "还有 558 天",
 };
+/** Cuts inside a shot (eighth version: the wide scenes cut to close shots on the drums). */
+export const SUBCUTS: { beat: number; what: string }[] = [
+  { beat: B.books, what: "特写：书堆，书一拍一本砸下来" },
+  { beat: B.study, what: "近景：台灯下他的脸，下一拍低下头" },
+  { beat: B.gown, what: "近景：穿长袍、戴方帽的他走进阳光" },
+  { beat: B.walkOut, what: "全景：他走出大门" },
+  { beat: B.page, what: "特写：法律书翻过一页" },
+  { beat: B.lid, what: "特写：箱盖砸下来" },
+  { beat: B.fire, what: "炸弹：火光照亮他的脸" },
+  { beat: B.fire2, what: "又一颗炸弹：更近的脸" },
+  { beat: B.night, what: "远景：最后一颗炸弹" },
+  { beat: B.over, what: "过肩（拉萨的肩）：他摇头，指向拉萨" },
+];
 const cueList: Cue[] = [
+  ...SUBCUTS.map((c) => ({ beat: c.beat, frame: at(c.beat), kind: "cut" as const, what: c.what })),
   ...SHOTS.filter((s) => s.from > 0).map((s) => ({ beat: s.from, frame: at(s.from), kind: (s.from === B.exam ? "hit" : "cut") as Cue["kind"], what: SHOT_WHAT[s.id] })),
   ...CAPTIONS.map((c) => ({ beat: c.from, frame: at(c.from), kind: "text" as const, what: TEXT.caps[c.id].zh })),
   ...Array.from({ length: 6 }, (_, i) => ({ beat: B.sons + 2 + i, frame: at(B.sons + 2 + i), kind: "text" as const, what: `第 ${i + 1} 个儿子` })),
