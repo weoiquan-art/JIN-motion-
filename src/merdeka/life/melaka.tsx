@@ -1,5 +1,6 @@
 import React from "react";
 import { clamp, easeIn, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
+import { FPB } from "../beat.ts";
 import { Face } from "../face";
 import { Person, TUNKU } from "../person";
 import { camAt, Crowd, Glow, Hand, LowFade, PINCH_AT, Rad, type Shot, View } from "./kit";
@@ -9,12 +10,12 @@ import { Sea, Sky } from "./sets";
 // The fare to London is short and people give their gold (see `donation`); on 8 February, his 53rd
 // birthday, he signs the agreement in London. On 20 February 1956 (some accounts: the 21st, see the
 // case notes), on a field in Melaka packed with people, he announces independence on 31 August
-// 1957. Then the counter: 558 days to go. Sixth version:
-//   108 donation   hands drop gold into the box, a beat each; him behind, bowing his head
-//   116 pen        the pen touches the paper, the camera still
-//   124 hands      from behind him: the hands go up, a step a beat
-//   128 face       his face, his mouth open on the word, his hand up
-//   132 countdown  the field from far away; "还有 558 天" rolls down
+// 1957. Then the counter: 558 days to go. Sixth version, at the seventh version's beats:
+//    96 donation   the song's voice comes in: hands drop gold into the box, a beat each; him behind, bowing his head
+//   104 pen        the pen touches the paper, the camera still
+//   112 hands      from behind him: the hands go up, a step a beat
+//   116 face       his face, his mouth open on the word, his hand up
+//   120 countdown  the field from far away; "还有 558 天" rolls down, the last three days on the song's fill
 
 const DAY: [number, string][] = [
   [0, "#3f78b8"],
@@ -104,7 +105,7 @@ const donation: Shot = (t) => {
         {GIFTS.map((g, i) => {
           if (t.lb < g.k - 0.45 || t.lb > g.k + 1.2) return null;
           // the hand comes in (whip), lets go at +0.12, goes back from +0.45
-          const come = whip((t.lb - g.k) * 14.516, 0.5, 6);
+          const come = whip((t.lb - g.k) * FPB, 0.5, 6);
           const go = easeInOut(inv(0.45, 1.0, t.lb - g.k));
           const reach = (1 - come + go) * 620;
           const ix = SLOT.x - g.dir * reach;
@@ -232,7 +233,7 @@ const RaisedHand: React.FC<{ skin: string; sleeve: string }> = ({ skin, sleeve }
   );
 };
 const face: Shot = (t) => {
-  const up = whip(t.lb * 14.516, 0.8, 7);
+  const up = whip(t.lb * FPB, 0.8, 7);
   const call = easeOut(inv(0.2, 0.7, t.lb));
   return (
     <g>

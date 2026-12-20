@@ -1,15 +1,16 @@
 // Mixes the Merdeka soundtrack into public/audio/merdeka.wav (not committed: a commercial
-// song and archive sound). Sixth version (2026-12-18):
-//   · the song (public/merdeka/song.mp3, JIN's "remotion歌"), +17 dB (the file is a quiet rip,
-//     −33 LUFS), whole from the first frame (beat.ts SONG_BARS: song bar n on film bar n, no
-//     splices; JIN: the song once through). Low-passed and turned up and down as
-//     src/merdeka/timeline.ts MUSIC.filter says (two biquads, 24 dB/octave; dry when open): open
-//     to the cut, its fill bar silenced on the cut (beat 184), muffled under his reading, ducked
-//     under each of his shouts (DUCK);
+// song and archive sound). Seventh version (2026-12-20), the new song:
+//   · the song (public/merdeka/slow-motion.mp3, JIN's "SLOW MOTION"), −7.4 dB (the file is loud,
+//     −8.6 LUFS; this puts it where the sixth version's song sat, about −16 LUFS before the
+//     filter), once through from its first hit on the first frame (beat.ts SONG_T0), no splices.
+//     Low-passed and turned up and down as src/merdeka/timeline.ts MUSIC.filter says (two
+//     biquads, 24 dB/octave; dry when open): muffled for the war's black (beats 62–64), open to
+//     the cut, the bar after the cut silenced (beats 160–164), muffled under his reading, ducked
+//     under each of his shouts (DUCK), out for the song's own stop bar (beats 224–228);
 //   · the archive's own sound (public/merdeka/archive.mp4) from the cut into the real film
 //     (nothing of it before the cut);
 //   · the build, made here: a snare roll and a rising noise before the last drop; footsteps on
-//     the walk onto the stage, a soft touch as his hands land on the lectern (beat 173);
+//     the walk onto the stage, a soft touch as his hands land on the lectern (beat 149);
 //   · the sounds of his life, one shot a bar, each on the beat its picture moves on: birds at the
 //     window (Freesound 608154, CC0, from public/self-blame/sfx/), a pen on paper (Freesound
 //     211247, CC0, same folder), and, made here, a church bell, books on a pile, rain, a case
@@ -24,7 +25,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { P, SAMPLE_RATE as SR, sampleAt, SONG_BARS, SONG_T0, SPLICES, tOf } from "../src/merdeka/beat.ts";
+import { P, SAMPLE_RATE as SR, sampleAt, SONG_T0, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
 import { ARCHIVE_AUDIO, B, BUILD, DUCK, DURATION, MUSIC, ROAR_FADE, SHOUT_T, STEPS } from "../src/merdeka/timeline.ts";
 import { mainAttack } from "./postcode/onset.ts";
@@ -115,38 +116,21 @@ for (const T of SHOUT_T) {
 const DUCK_G = db(DUCK.db);
 const duck = (i: number) => 1 - (1 - DUCK_G) * duckW[i];
 
-// ------------------------------------------------------------------ the song, bar by bar
-const SONG_GAIN = db(17);
+// ------------------------------------------------------------------ the song, once through
+const SONG_GAIN = db(-7.4);
 const song = load(`public/${MUSIC.file}`);
 const music = bus();
 {
-  // runs of consecutive song bars: film sample d plays song sample d + off
-  type Run = { from: number; to: number; off: number; bar: number };
-  const runs: Run[] = [];
-  SONG_BARS.forEach((bar, k) => {
-    if (bar === null) return;
-    const prev = k > 0 ? SONG_BARS[k - 1] : null;
-    const from = sampleAt(tOf(4 * k));
-    const to = sampleAt(tOf(4 * (k + 1)));
-    if (prev !== null && prev !== undefined && bar === prev + 1 && runs.length) runs[runs.length - 1].to = to;
-    else runs.push({ from, to, off: sampleAt(SONG_T0 + 4 * bar * P) - from, bar });
-  });
-  const xf = Math.round(0.006 * SR);
-  const pre = Math.round(0.008 * SR); // each fade runs from 8 ms to 2 ms before the bar line
-  runs.forEach((r, i) => {
-    const next = runs[i + 1];
-    const out = next !== undefined && next.from === r.to;
-    const end = next === undefined ? N : out ? r.to - pre + xf : r.to;
-    for (let d = Math.max(0, r.from - pre); d < Math.min(N, end); d++) {
-      let w = Math.sin((Math.PI / 2) * Math.min(1, (d - (r.from - pre)) / xf));
-      if (out && d >= r.to - pre) w *= Math.cos((Math.PI / 2) * Math.min(1, (d - (r.to - pre)) / xf));
-      const s = d + r.off;
-      if (s < 0) continue;
-      music[0][d] += (song[0][s] ?? 0) * w * SONG_GAIN;
-      music[1][d] += (song[1][s] ?? 0) * w * SONG_GAIN;
-    }
-  });
-  console.log(`song: ${runs.length} runs; splices at film beats ${SPLICES.join(", ")}`);
+  // film sample d plays song sample d + off: the song's first hit (SONG_T0) on the first frame; a
+  // 3 ms fade-in so nothing before the hit clicks
+  const off = sampleAt(SONG_T0);
+  const fi = Math.round(0.003 * SR);
+  for (let d = 0; d < N && d + off < song[0].length; d++) {
+    const w = Math.min(1, d / fi);
+    music[0][d] = song[0][d + off] * w * SONG_GAIN;
+    music[1][d] = song[1][d + off] * w * SONG_GAIN;
+  }
+  console.log(`song: from ${SONG_T0} s of the file, once through, no splices`);
 }
 const keyAt = (t: number) => {
   const K = MUSIC.filter;
@@ -189,8 +173,8 @@ const keyAt = (t: number) => {
     }
   }
 }
-/** The open song's level (RMS dB) from the first drop to its second kick-out (beats 44–72). */
-const MUSIC_REF = rmsOf(music, sampleAt(tOf(B.gate)), sampleAt(tOf(B.black)));
+/** The open song's level (RMS dB) through its first chorus (beats 64–96, the exam to the donation). */
+const MUSIC_REF = rmsOf(music, sampleAt(tOf(B.exam)), sampleAt(tOf(B.donation)));
 
 // ------------------------------------------------------------------ the archive's sound
 const ARCH_GAIN = db(6);
@@ -303,7 +287,7 @@ for (const n of STEPS) {
 }
 
 // ------------------------------------------------------------------ the sounds of his life
-// Sixth version: one shot a bar, each sound on the beat its picture moves on (the books, the case,
+// Sixth version (beats as in the seventh): one shot a bar, each sound on the beat its picture moves on (the books, the case,
 // the flares, the pen, the hands, the gold); nothing rings over a cut it does not belong past.
 const fx = bus();
 const SYN: { name: string; t: number; dur: number; rel: number }[] = [];
@@ -365,7 +349,7 @@ const churchBell = (f: number, dur: number) => {
 fxAdd("a church bell, England", tOf(B.england), churchBell(196, tOf(4)), -12, -0.2);
 fxAdd("the bell again", tOf(B.england + 4), churchBell(196, tOf(4)), -15, -0.2);
 
-// 32 the lamp: a book thuds onto the pile on each of beats 33–39 (voyage.tsx lamp)
+// 32 the lamp: a book thuds onto the pile on each of beats 33–37 (voyage.tsx lamp)
 const book = (k: number) => {
   const bp = filt("bp", 1600 + 300 * (k % 3), 1.3);
   const lp = filt("lp", 600);
@@ -376,9 +360,9 @@ const book = (k: number) => {
     return body + 0.8 * slap + rustle;
   });
 };
-for (let k = 1; k <= 7; k++) fxAdd(`a book onto the pile (beat ${B.lamp + k})`, tOf(B.lamp + k), book(k), -13 + 0.5 * k, 0.15);
+for (let k = 1; k <= 5; k++) fxAdd(`a book onto the pile (beat ${B.lamp + k})`, tOf(B.lamp + k), book(k), -13 + 0.7 * k, 0.15);
 
-// 52 London 1938: rain on the window, through the news of the war, gone on the cut to 1941
+// 48 London 1938: rain on the window, through the news of the war, gone on the cut to 1941
 const rain = (dur: number, fadeIn: number, fadeOut: number) => {
   const lp = filt("lp", 5000);
   const hp = filt("hp", 500);
@@ -395,7 +379,7 @@ const rain = (dur: number, fadeIn: number, fadeOut: number) => {
   const [t0, len] = span(B.rain, B.war);
   fxAdd("rain on the window, London 1938", t0, rain(len, 0.6, 0.08), -12, -0.1);
 }
-// 62 he shuts his case (kedah.tsx recall: the lid comes down on beat 2)
+// 54 he shuts his case (kedah.tsx recall: the lid comes down on beat 2)
 const thud = (f: number, knock: number) => {
   const bp = filt("bp", 450, 1.2);
   const hp = filt("hp", 3000);
@@ -408,8 +392,8 @@ const thud = (f: number, knock: number) => {
 };
 fxAdd("his case shut (the news of the war)", tOf(B.recall + 2), thud(110, 0.6), -8);
 
-// 64 1941: an air-raid siren far off, a bomb with each flare on the horizon (war.tsx: beats 2, 5,
-// 7); everything stops dead on the black (beat 72, the song's kick-out)
+// 56 1941: an air-raid siren far off, a bomb with each flare on the horizon (war.tsx: beats 2, 4,
+// 5); everything stops dead on the black (beat 62, the song muffled under it)
 const siren = (dur: number) => {
   const lp1 = filt("lp", 1400);
   const lp2 = filt("lp", 1400);
@@ -427,7 +411,7 @@ const boom = () => {
   const lp2 = filt("lp", 160);
   return make(1.4, (tt) => (lp2(lp1(rnd())) * 3 + Math.sin(2 * Math.PI * (48 - 10 * tt) * tt) * 0.8) * Math.min(1, tt / 0.01) * Math.exp(-tt / 0.45));
 };
-for (const k of [2, 5, 7]) fxAdd(`a bomb far off (beat ${B.war + k})`, tOf(B.war + k), boom(), -5, k === 5 ? 0.3 : -0.2);
+for (const k of [2, 4, 5]) fxAdd(`a bomb far off (beat ${B.war + k})`, tOf(B.war + k), boom(), -5, k === 4 ? 0.3 : -0.2);
 {
   const a = sampleAt(tOf(B.black));
   const z = sampleAt(tOf(B.exam));
@@ -439,7 +423,7 @@ for (const k of [2, 5, 7]) fxAdd(`a bomb far off (beat ${B.war + k})`, tOf(B.war
   }
 }
 
-// 76 the exam: pens scratching, then his pen put down on beat 78 (return.tsx exam)
+// 64 the exam: pens scratching, then his pen put down on beat 66 (return.tsx exam)
 const scribble = load(`${CC0}/fs_211247_Scribble.mp3`);
 const writing = (b0: number, b1: number, gap = 0.08) => {
   const [t0, len] = span(b0, b1);
@@ -465,10 +449,10 @@ const writing = (b0: number, b1: number, gap = 0.08) => {
   fxAdd("the exam hall's pens", t0, x, -18, 0.1);
   const hp = filt("hp", 2000);
   const bp = filt("bp", 900, 1.5);
-  fxAdd("his pen put down (beat 78)", tOf(B.exam + 2), make(0.12, (tt) => (hp(rnd()) * Math.exp(-tt / 0.004) + bp(rnd()) * Math.exp(-tt / 0.02) * 0.6) * Math.min(1, tt / 0.0005)), -12);
+  fxAdd(`his pen put down (beat ${B.exam + 2})`, tOf(B.exam + 2), make(0.12, (tt) => (hp(rnd()) * Math.exp(-tt / 0.004) + bp(rnd()) * Math.exp(-tt / 0.02) * 0.6) * Math.min(1, tt / 0.0005)), -12);
 }
 
-// 84–100 the nights at his house (Razak at the door, the refusal, the nod): crickets
+// 72–88 the nights at his house (Razak at the door, the refusal, the nod): crickets
 const crickets = (dur: number) =>
   make(dur, (tt) => {
     const chirp = (f: number, period: number, off: number) => {
@@ -484,7 +468,7 @@ const crickets = (dur: number) =>
   fxAdd("crickets: the nights at his house", t0, crickets(len - 0.05), -26, -0.15);
 }
 
-// 100 the alliance: each hand lands on the hands (election.tsx: beats 0, 1, 2; his last, a little louder)
+// 88 the alliance: each hand lands on the hands (election.tsx: beats 0, 1, 2; his last, a little louder)
 const clasp = () => {
   const bp = filt("bp", 1200, 0.8);
   const lp = filt("lp", 400);
@@ -492,7 +476,7 @@ const clasp = () => {
 };
 for (const k of [0, 1, 2]) fxAdd(`a hand on the hands (beat ${B.alliance + k})`, tOf(B.alliance + k) + 0.08, clasp(), k === 2 ? -9 : -12, k === 1 ? -0.2 : 0.2);
 
-// 108 the people's gold: each piece hits the box on the off-beat (melaka.tsx donation: k + 0.5);
+// 96 the people's gold: each piece hits the box on the off-beat (melaka.tsx donation: k + 0.5);
 // the order of melaka.tsx's GIFTS
 const GIFT_SOUNDS = ["bangle", "ring", "watch", "bangle", "ring", "bangle", "ring"] as const;
 const clink = (what: (typeof GIFT_SOUNDS)[number]) => {
@@ -508,13 +492,13 @@ const clink = (what: (typeof GIFT_SOUNDS)[number]) => {
 };
 GIFT_SOUNDS.forEach((what, k) => fxAdd(`a ${what} into the box (beat ${B.donation + k + 0.5})`, tOf(B.donation + k + 0.5), clink(what), what === "watch" ? -11 : -9, k % 2 ? 0.25 : -0.25));
 
-// 116 London 1956: his signature (melaka.tsx pen: beats 0.5–5.5)
+// 104 London 1956: his signature (melaka.tsx pen: beats 0.5–5.5)
 {
   const { t0, x } = writing(B.pen + 0.5, B.pen + 5.5);
   fxAdd("the signature", t0, x, -8, 0.1);
 }
 
-// 124 Melaka: the crowd claps on every beat, the hands going up, louder to his call (beat 128)
+// 112 Melaka: the crowd claps on every beat, the hands going up, louder to his call (beat 116)
 const claps = (n: number) => {
   const bp = filt("bp", 1500, 0.7);
   const offs = Array.from({ length: n }, () => Math.abs(rnd()) * 0.05);
@@ -529,7 +513,7 @@ const claps = (n: number) => {
 };
 for (let k = 0; k < 8; k++) fxAdd(`the crowd claps (beat ${B.melaka + k})`, tOf(B.melaka + k) - 0.01, claps(30), -15 + Math.min(k, 4), 0.1 * Math.sin(k));
 
-// 180 the drawn wide: a film projector running up as the lines shake, cut dead on the real film (184)
+// 156 the drawn wide: a film projector running up as the lines shake, cut dead on the real film (160)
 const projector = (dur: number) => {
   const bp = filt("bp", 2600, 1.1);
   const hiss = filt("hp", 4000);
@@ -592,21 +576,19 @@ hit("tech_glass_pop_03", tOf(B.seven), 0.2);
 hit("cutaway_sub_hit_02", tOf(B.seven), 0.2);
 // England: the camera tilts down the spire
 hit("map_line_whoosh_03", tOf(B.england), 0.14);
-// the song's first kick-out: his head goes down
-hit("cutaway_sub_hit_02", tOf(B.kick1), 0.14);
-// the first drop: the college gate opens (the flash)
-hit("cutaway_sub_hit_01", tOf(B.gate), 0.3);
+// the college gate opens
 hit("map_line_whoosh_02", tOf(B.gate), 0.16);
-// 1941, and the black on the song's second kick-out
+// 1941, and the black (the song muffled)
 hit("cutaway_sub_hit_02", tOf(B.war), 0.2);
 hit("cutaway_sub_hit_02", tOf(B.black), 0.22);
-// the exam: the year rolls 1924 → 1949 (beats 76–78)
+// the song's chorus out of the black (the flash): the exam; the year rolls 1924 → 1949 (beats 64–66)
+hit("cutaway_sub_hit_01", tOf(B.exam), 0.3);
 place("data_counter_tick_01", tOf(B.exam), 2 * P, 0.18);
-// the alliance: the camera rises (beat 102.6), 51 of 52 seats light up, 13 a beat (beats 104–107)
+// the alliance: the camera rises (beat 90.6), 51 of 52 seats light up, 13 a beat (beats 92–95)
 hit("map_line_whoosh_03", tOf(B.alliance + 2.6), 0.12);
 place("data_counter_tick_02", tOf(B.alliance + 4), 2.0, 0.2);
 place("data_counter_tick_01", tOf(B.alliance + 4) + 2.0, 4 * P - 2.0, 0.2);
-// Melaka: his call (beat 128)
+// Melaka: his call (beat 116)
 hit("cutaway_sub_hit_02", tOf(B.face), 0.2);
 // the counter: 558, the ticks through the roll, a pop on each of the last three days
 hit("tech_glass_pop_03", tOf(B.days), 0.2);

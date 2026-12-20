@@ -4,9 +4,9 @@ import { camAt, Rad, type Shot, View } from "./kit";
 import { Books, Chair, Desk, DESK_TOP, GlassRain, OpenBook, SIT, SIT_FLOOR, Window } from "./sets";
 
 // 1938–1939 (Wikipedia, "Tunku Abdul Rahman"; Perdana): back to London for the Bar in 1938; the
-// war calls him home. Sixth version:
-//   52 rain    London 1938: rain on the window, his law books
-//   60 recall  the war: he reads the telegram and closes his case on beat 62
+// war calls him home. Seventh version (the rain is 4 beats now, 8 before):
+//   48 rain    London 1938: rain on the window, his law books; he turns a page on beat 2
+//   52 recall  the war: he reads the telegram and closes his case on beat 54
 
 // ------------------------------------------------------------------ 148 London 1938: rain on the window
 const rain: Shot = (t) => {
@@ -15,7 +15,7 @@ const rain: Shot = (t) => {
   const hy = 1140;
   const top = hy + DESK_TOP * S;
   const floor = hy + SIT_FLOOR * S;
-  const page = inv(4, 5.2, t.lb);
+  const page = inv(2, 3.2, t.lb);
   return (
     <g>
       <defs>
@@ -60,7 +60,7 @@ const recall: Shot = (t) => {
   const hy = 1060;
   const floor = hy + 104 * S;
   const tableTop = hy - 6 * S;
-  // sixth version, 4 beats: he reads the telegram, the lid comes down on beat 2 (film beat 62)
+  // 4 beats: he reads the telegram, the lid comes down on beat 2 (film beat 54)
   const read = 1 - easeInOut(inv(0.9, 1.3, t.lb));
   const close = easeIn(inv(1.4, 2, t.lb));
   const lid = lerp(-100, 0, close);

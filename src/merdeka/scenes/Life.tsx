@@ -16,7 +16,7 @@ import { Serif } from "../parts";
 import { C } from "../style.ts";
 import { B, CAPTIONS, dateOfDays, daysAt, SHOTS, YEARS } from "../timeline.ts";
 
-// The opening and his life (beats 0–516), fifth version. JIN: in every event Tunku himself is the
+// The opening and his life (beats 0–128 in the seventh version; the fifth version's wording below). JIN: in every event Tunku himself is the
 // centre of the picture, seen in the third person doing what he did; each scene told by his
 // actions and a whole picture, the cards only helping. One shot at a time (SHOTS in timeline.ts,
 // each on a bar line, a hard cut between them); the cards (CAPTIONS) one at a time in the lower

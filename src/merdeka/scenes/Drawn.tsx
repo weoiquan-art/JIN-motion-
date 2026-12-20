@@ -7,17 +7,18 @@ import { C, WIN } from "../style.ts";
 import { B } from "../timeline.ts";
 import { HandsShot, PovShot, ProfileShot, ReplicaShot } from "./Stage";
 
-// The drawn stage (sixth version, beats 140–184), in the coordinates of the archive's side shot
+// The drawn stage (beats 128–160 in the seventh version), in the coordinates of the archive's side shot
 // at the lectern (its 1398×1080 picture, frame 37.7 s): his profile facing left, both hands
 // resting on the lower end of the slanted reading board, two microphones on the left, an aide in
 // a white uniform behind, the stands and a light tower; below the film's frame (y > 1080) his
 // sampin, legs and shoes, the stage floor at y 1650.
 //
-//   beats 140–156  day 0: the camera comes down from a light tower to the empty lectern
-//   beats 156–164  his feet on the stage boards, tracked (one step a beat, the heel on the beat)
-//   beats 164–172  wide: he walks in from the right to the lectern, the camera following
-//   beat 172       a hard cut to his hands, close; they land on the board on beat 173
-//   beats 174–184  his face, what he sees, the drawn wide (Stage.tsx); beat 184 is the real film
+//   beats 128–136  day 0 (the song's first drop): the camera comes down from a light tower to the
+//                  empty lectern (16 beats in the sixth version, 8 now)
+//   beats 136–142  his feet on the stage boards, tracked (one step a beat, the heel on the beat)
+//   beats 142–148  wide: he walks in from the right to the lectern, the camera following
+//   beat 148       a hard cut to his hands, close; they land on the board on beat 149
+//   beats 150–160  his face, what he sees, the drawn wide (Stage.tsx); beat 160 is the real film
 // The walk is a pure function of the beat: two-bone legs (hip → knee → ankle) solved for feet
 // that stay planted while the body moves, so nothing slides.
 // His body (legs, sampin, baju, arm, head, tengkolok) is in ../figure.tsx.
@@ -89,9 +90,10 @@ const camLerp = (a: Cam, b: Cam, u: number): Cam => ({ x: lerp(a.x, b.x, u), y: 
 const LAMP: Cam = { ...pt(829, -600), z: 1.5 };
 const STAGE: Cam = { ...pt(860, 900), z: 0.6 };
 const STAGE2: Cam = { ...pt(830, 940), z: 0.68 };
-const CRANE = [B.day0 + 0.5, B.day0 + 10] as const;
-// the wide: he walks in from the right, the camera drifting left with him
-const WIDE_A: Cam = { ...pt(2150, 960), z: 0.74 };
+const CRANE = [B.day0 + 0.5, B.day0 + 6] as const;
+// the wide: he walks in from the right, the camera drifting left with him; it starts 697 px left of
+// his hip (where the sixth version's 8-beat wide had him), so he enters at the same place on screen
+const WIDE_A: Cam = { ...pt(hipX(B.wide) - 697, 960), z: 0.74 };
 const WIDE_B: Cam = { ...pt(1000, 960), z: 0.84 };
 const camAt = (s: number): Cam => {
   const b = beatNow(s);
@@ -137,7 +139,7 @@ export const Drawn: React.FC = () => {
 const Walk: React.FC<{ s: number }> = ({ s }) => {
   const b = beatNow(s);
   const cam = camAt(s);
-  const here = s >= at(B.walk) - 0.75; // day 0 (beats 108–124): the lectern waits, he is not on the stage yet
+  const here = s >= at(B.walk) - 0.75; // day 0 (beats 128–136): the lectern waits, he is not on the stage yet
   const [hx, hy] = hipAt(b);
   const dx = hx - X_FINAL;
   const dy = hy - HIP_Y;

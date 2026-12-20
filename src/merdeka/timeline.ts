@@ -1,30 +1,43 @@
-// Merdeka 的时间表（第六版，2026-12-17）：片内第几拍发生什么、档案片的哪一段放在哪里、
+// Merdeka 的时间表（第七版，2026-12-20）：片内第几拍发生什么、档案片的哪一段放在哪里、
 // 歌的滤波和音量怎么走、蓄力怎么做。画面（Merdeka.tsx）、混音（scripts/gen-audio-merdeka.ts）、
 // 自检（scripts/check-merdeka.ts）共用这一份；只用 .ts 后缀的相对 import，不依赖 React。
 //
-// JIN 看完第五版（316 秒）：开头 15 秒才出第一个字太长；“没人想到这个孩子会改变这个国家”的钩子
-// 很好；画面和字的节奏不同步看了不舒服；整体偏慢；歌最好只放一遍。JIN 认可的分镜（案例记录
-// 第六版）：每张字卡只讲他的限制、让他当上领袖的机缘巧合、走向国父的一步；只有他有脸；切真片
-// 之前先给他的主观视角，再突然切一个和档案全景一笔一笔对齐的画出来的大全景，线条抖起来，变成
-// 1957 年的真实画面。
+// 第七版：JIN 换了歌（“SLOW MOTION”，见 beat.ts），说第六版的成片已经很好，只换节奏和背景音乐，
+// 需要的话小改。画面、字卡文字、顺序都照第六版，只把拍点排到新歌上（JIN 选了“第一个 Drop 给 0 天”）：
 //
-// 结构（片内拍 = 歌的拍，124 BPM，一拍 0.484 s，歌从第一帧起完整放一遍，见 beat.ts）：
-//   0–132    他的一生（Life.tsx，一场一个镜头，镜头在小节线上切，字卡落在切点、下一个切点前退场）：
-//            0 窗前的孩子转过脸 · 8 七个儿子 · 16 第七个亮起来 · 24 英国 · 32 台灯（40 底鼓抽空，
-//            他低头）· 44 第一次 Drop：剑桥大门 · 52 1938 伦敦雨夜 · 60 合上箱子 · 64 探照灯
-//            （72 底鼓抽空，全黑）· 76 考场 · 80 他的脸 · 84 拉萨上门 · 92 拉萨摇头 · 96 他点头 ·
-//            100 三只手、52 席 · 108 百姓的金饰 · 116 签字 · 124 马六甲的手 · 128 他的脸 ·
-//            132 “还有 558 天”，137–139 一拍一天
-//   140–184  0 天、日期、“两万多人”、歌自己的静音小节（152）、第二次 Drop 他走上台（156）、
-//            双手搭上讲台和侧脸（172）、主观视角（176）、画出来的大全景（180）
-//   184–     鼓点骤停（歌的过门小节压成静音），同一个构图变成 1957 年的真实画面，他同时开口；
-//            之后和第四版完全一样，只是整体往后移了 32 拍
+// 结构（片内拍 = 歌的拍，第 24 拍起 105.56 BPM，一拍 0.568 s，歌从第一帧起完整放一遍，见 beat.ts）：
+//   0–120    他的一生（Life.tsx，一场一个镜头，镜头在小节线上切，字卡落在切点、下一个切点前退场，
+//            每张 8 拍）：0 窗前的孩子 · 8 七个儿子 · 16 第七个亮起来 · 24 英国（歌的过门）· 32 台灯
+//            （38 他低头）· 40 剑桥大门 · 48 1938 伦敦雨夜 · 52 合上箱子 · 56 探照灯（62 全黑，歌压闷
+//            两拍）· 64 歌的大副歌冲出来：考场 · 68 他的脸 · 72 拉萨上门 · 80 拉萨摇头 · 84 他点头 ·
+//            88 三只手、52 席 · 96 歌的人声进来：百姓的金饰 · 104 签字 · 112 马六甲的手 · 116 他的脸
+//   120–128  “还有 558 天”，125–127 一拍一天，踩在歌的过门上
+//   128–160  歌的第一个 Drop：0 天、日期、“两万多人”，他走上台（136）、双手搭上讲台和侧脸（148）、
+//            主观视角（152）、画出来的大全景（156）
+//   160–     带人声的副歌本该进来的一拍压成静音，同一个构图变成 1957 年的真实画面，他同时开口；
+//            宣读整段（第四到第六版剪掉的一句放回来），在档案自己的一个换镜头处（61.52 s，两句之间
+//            的停顿）剪掉 0.25 s；歌在 192 抽掉鼓，七声落在上面；224 歌自己停一小节，只剩第七声；
+//            228 最后的大 Drop 是群众第七次回应
 
 import { ARCHIVE } from "./archive.ts";
 import { ALL_TEXT_MK, TEXT } from "./content.ts";
-import { at, FPS, frameAt, P, tOf } from "./beat.ts";
+import { at, beatAt, beatOf, FPS, frameAt, SONG_FILE, tOf } from "./beat.ts";
 
 const A = ARCHIVE.readA;
+
+/** The cut into the real film: piece A of the archive starts here. */
+const MATCH = 160;
+/** The last drop: the crowd's seventh answer lands on it. */
+const DROP = 228;
+/** Archive seconds = film seconds + this, in piece A (his first word 0.15 s after the cut). */
+const OFF_A = A.from - tOf(MATCH);
+/** Archive seconds = film seconds + this, in piece B (the seventh answer on the last drop). */
+const OFF_B = ARCHIVE.seventhAnswer - tOf(DROP);
+/** What is left out of the archive between pieces A and B (0.25 s, in the pause before his last phrase). */
+export const TRIM = OFF_B - OFF_A;
+/** The first film frame of piece B's picture: the archive's own cut in that pause (piece A's last frame is the shot before it). */
+const JOIN = Math.floor((ARCHIVE.join - OFF_A) * FPS);
+if (!(TRIM > 0.1 && TRIM < 0.6)) throw new Error(`the trim between pieces A and B is ${TRIM.toFixed(3)} s`);
 
 export const B = {
   // 1 the hook: a child at a window in Alor Setar turns his face; the song from its first beat
@@ -32,57 +45,58 @@ export const B = {
   // 2 his life: each shot a limit on him, the twist of fate, or a step towards the role
   sons: 8, // seven sons in a row, counted on the beats (1–6 on beats 10–15)
   seven: 16, // the youngest lights up gold: "7"
-  england: 24, // 1920: down from a grey spire to him, small
-  lamp: 32, // a lamp at night, the books piling up a beat each
-  kick1: 40, // the song's kick drops out: his head goes down
-  gate: 44, // the first drop: the college gate opens, out he comes in a gown
-  rain: 52, // London 1938: rain on the window, the law books
-  recall: 60, // the news of the war: he shuts his case on the beat
-  war: 64, // 1941: searchlights sweeping on the beats
-  black: 72, // the song's kick drops out: black
-  exam: 76, // the exam hall: his pen goes down on the beat …
-  relief: 80, // … his face: he looks up, relieved
-  razak: 84, // 1951: Abdul Razak at his door; he shakes his head, points at Razak
-  refuse: 92, // Razak shakes his head, points at himself
-  nod: 96, // his face: a beat's pause, then the nod
-  alliance: 100, // three hands; the 52 seats light up on the beats
-  donation: 108, // the people's gold into the box, a piece a beat
-  pen: 116, // London, February 1956: the pen on the paper
-  melaka: 124, // Melaka: the hands go up on the beats
-  face: 128, // his face, his hand up
-  days: 132, // "还有 558 天"
-  roll: 134, // 558 rolls down …
-  tick: 137, // … to 3, then a day a beat
-  // 3 day 0 to the cut (the fourth version's, 32 beats later, with a new run-up to the cut)
-  day0: 140,
-  date: 142,
-  crowd: 148,
-  quiet: 152, // the song's own silent bar
-  walk: 156, // the second drop: onto the stage, a step a beat
-  wide: 164,
-  arrive: 172, // close: his hands come down on the lectern …
-  touch: 173,
-  name: 174, // … his face in profile, the name ring round his head
-  pov: 176, // what he sees: two microphones, the paper, the packed stands
-  replica: 180, // the stadium wide, drawn line for line over the archive's; the lines shake
-  // 4 the real film: as the fourth version from here on, 32 beats later
-  match: 184, // the drum stops dead: the same frame turns into 1957, he speaks 0.15 s later
-  quote: 185,
+  england: 24, // 1920, on the song's fill: down from a grey spire to him, small
+  lamp: 32, // the song's verse: a lamp at night, a book onto the pile on each of beats 33–37
+  bow: 38, // his head goes down and stays down
+  gate: 40, // 1925: the college gate opens, out he comes in a gown
+  rain: 48, // London 1938: rain on the window, the law books
+  recall: 52, // the news of the war: he shuts his case on the beat
+  war: 56, // 1941: searchlights sweeping on the beats
+  black: 62, // black; the song muffled for its last two beats before the chorus (it has no gap of its own here)
+  exam: 64, // the song's chorus bursts in: the exam hall, his pen goes down on the beat …
+  relief: 68, // … his face: he looks up, relieved
+  razak: 72, // 1951: Abdul Razak at his door; he shakes his head, points at Razak
+  refuse: 80, // Razak shakes his head, points at himself
+  nod: 84, // his face: a beat's pause, then the nod
+  alliance: 88, // three hands; the 52 seats light up on the beats
+  donation: 96, // the song's voice comes in, its sub-bass goes: the people's gold into the box, a piece a beat
+  pen: 104, // London, February 1956: the pen on the paper
+  melaka: 112, // Melaka: the hands go up on the beats
+  face: 116, // his face, his hand up
+  days: 120, // "还有 558 天"
+  roll: 122, // 558 rolls down …
+  tick: 125, // … to 3, then a day a beat, on the song's fill
+  // 3 day 0 to the cut, on the song's first drop
+  day0: 128,
+  date: 130,
+  crowd: 132,
+  walk: 136, // onto the stage, a step a beat
+  wide: 142,
+  arrive: 148, // close: his hands come down on the lectern …
+  touch: 149,
+  name: 150, // … his face in profile, the name ring round his head
+  pov: 152, // what he sees: two microphones, the paper, the packed stands
+  replica: 156, // the stadium wide, drawn line for line over the archive's; the lines shake
+  // 4 the real film
+  match: MATCH, // the beat the song's chorus would come in, silenced: the same frame turns into 1957, he speaks 0.15 s later
+  quote: 161,
   /** the archive's own cut from the field to the front shot (48.44 s), 1.24 s after the match */
-  front: 184 + (ARCHIVE.front.from - A.from) / P,
-  readB: 197,
-  lastLine: 207,
-  cheer: 212,
-  build: 240,
-  mute: 252,
-  drop: 256,
+  front: beatAt(ARCHIVE.front.from - OFF_A),
+  /** piece B from here (beat 185.2), on the archive's own cut in the pause before his last phrase */
+  readB: beatOf(JOIN),
+  lastLine: 186, // his last line starts 0.11 s after this beat
+  /** the first cheer, where 1957 put it (beat 190.5) */
+  cheer: beatAt(ARCHIVE.cheer - OFF_B),
+  build: 212, // the song's own build in its drumless bar; the snare roll and the riser
+  mute: 224, // the song's own stop bar: all music out, his seventh shout alone
+  drop: DROP,
   // the ending
-  dropDate: 258,
-  title: 264,
-  final: 268,
-  who: 270,
-  credits: 272,
-  end: 276,
+  dropDate: 230,
+  title: 236,
+  final: 240,
+  who: 242,
+  credits: 244,
+  end: 248,
 };
 
 export const DURATION = at(B.end) + 24;
@@ -188,29 +202,34 @@ if (dayOf(1957, 8, 31) !== 558) throw new Error(`days: ${dayOf(1957, 8, 31)} ≠
 if (B.day0 - B.tick !== 3) throw new Error("the last three days are one a beat");
 
 // ------------------------------------------------------------------ where the archive sits
-/** Archive seconds = film seconds + OFFSET from piece B on: the crowd's seventh answer on the last drop. */
-export const OFFSET = ARCHIVE.seventhAnswer - tOf(B.drop);
-/** Film seconds of an archive time in the unbroken part (piece B). */
+/** Archive seconds = film seconds + OFFSET in piece B (from beat 185.2 on): the crowd's seventh answer on the last drop. */
+export const OFFSET = OFF_B;
+/** Film seconds of an archive time in piece B. */
 export const filmOf = (src: number) => src - OFFSET;
+/** Film seconds of an archive time in piece A (beats 160–185). */
+export const filmOfA = (src: number) => src - OFF_A;
 /** The seven shouts in film seconds, film beats and the frames they show on. */
 export const SHOUT_T = ARCHIVE.shouts.map(filmOf);
-export const SHOUT_BEAT = SHOUT_T.map((t) => t / tOf(1));
+export const SHOUT_BEAT = SHOUT_T.map(beatAt);
 export const SHOUT_FRAME = SHOUT_T.map(frameAt);
 
 // ------------------------------------------------------------------ the archive's sound
-// As in the second and fourth versions: piece A from the cut (his first word 0.15 s after it),
-// piece B unbroken from the pause before his third phrase to the seventh answer. Nothing before
-// the cut.
+// Seventh version: piece A from the cut (his first word 0.15 s after it) through his third
+// phrase; piece B from the pause before his last phrase, unbroken to the seventh answer; the two
+// overlap by a crossfade of the room tone inside that pause, 0.25 s of it left out. Nothing
+// before the cut.
 export type AudioPiece = { id: string; src: number; dur: number; at: number; fadeIn: number; fadeOut: number };
-const XF = 0.2; // A → B: crossfade of the room tone, inside the pauses
+const XF = 0.2; // A → B: crossfade of the room tone, inside the pause
+const B_SRC = A.to - XF + TRIM; // piece B's sound starts here, XF before piece A's ends
 export const ARCHIVE_AUDIO: AudioPiece[] = [
   { id: "readA", src: A.from, dur: A.to - A.from, at: tOf(B.match), fadeIn: 0.04, fadeOut: XF },
-  { id: "readB", src: ARCHIVE.readB.from, dur: ARCHIVE.roarEnd - ARCHIVE.readB.from, at: filmOf(ARCHIVE.readB.from), fadeIn: XF, fadeOut: 0.5 },
+  { id: "readB", src: B_SRC, dur: ARCHIVE.roarEnd - B_SRC, at: filmOf(B_SRC), fadeIn: XF, fadeOut: 0.5 },
 ];
 {
   const [a, b] = ARCHIVE_AUDIO;
-  if (Math.abs(a.at + a.dur - (b.at + XF)) > 0.03) throw new Error(`pieces A and B should overlap by ${XF} s, not ${(a.at + a.dur - b.at).toFixed(3)}`);
-  if (filmOf(ARCHIVE.readB.voice) - (tOf(B.match) + A.voiceEnd - A.from) < 0.5) throw new Error("no breath between pieces A and B");
+  if (Math.abs(a.at + a.dur - (b.at + XF)) > 0.001) throw new Error(`pieces A and B should overlap by ${XF} s, not ${(a.at + a.dur - b.at).toFixed(3)}`);
+  if (A.to - XF < A.voiceEnd + 0.1) throw new Error("piece A fades out before his third phrase has ended");
+  if (B_SRC + XF > ARCHIVE.readB.voice - 0.1) throw new Error("piece B fades in over his last phrase");
   if (a.at < tOf(B.match)) throw new Error("the archive's sound would start before the cut into the real film");
   if (A.from < ARCHIVE.narratorOut) throw new Error("piece A would carry the narrator");
 }
@@ -218,39 +237,46 @@ export const ARCHIVE_AUDIO: AudioPiece[] = [
 export const ROAR_FADE = { from: tOf(B.drop + 1), to: tOf(B.drop + 4) };
 
 // ------------------------------------------------------------------ the archive's picture
-// Pieces of the archive film, each played at 1× from `src` (seconds) on its first frame. Sixth
-// version: the cut lands on the field wide the drawn stadium copies, in sync with his voice from
-// the first frame (the fifth version's side shot ran about 10 s ahead of his voice); 1.24 s in,
-// the archive cuts by itself to the front shot of him at the lectern.
+// Pieces of the archive film, each played at 1× from `src` (seconds) on its first frame. The cut
+// lands on the field wide the drawn stadium copies, in sync with his voice from the first frame;
+// 1.24 s in, the archive cuts by itself to the front shot of him at the lectern. Seventh version:
+// piece A runs on through his third phrase; piece B starts on the archive's own next cut.
 export type PicturePiece = { id: string; from: number; to: number; src: number };
-const srcA = (frame: number) => A.from + (frame / FPS - tOf(B.match));
 export const ARCHIVE_PICTURE: PicturePiece[] = [
-  // the field wide, then (the archive's own cut) the front shot, in sync with piece A
-  { id: "field", from: at(B.match), to: at(B.readB), src: srcA(at(B.match)) },
-  // from here the archive's own picture and sound, unbroken, to the drop
-  { id: "readB", from: at(B.readB), to: at(B.drop), src: at(B.readB) / FPS + OFFSET },
+  // the field wide, then (the archive's own cuts) the front shot and on, in sync with piece A
+  { id: "readA", from: at(B.match), to: JOIN, src: at(B.match) / FPS + OFF_A },
+  // from the archive's cut in the pause before his last phrase: picture and sound unbroken to the drop
+  { id: "readB", from: JOIN, to: at(B.drop), src: JOIN / FPS + OFF_B },
 ];
 for (let i = 1; i < ARCHIVE_PICTURE.length; i++) {
   if (ARCHIVE_PICTURE[i].from !== ARCHIVE_PICTURE[i - 1].to) throw new Error(`archive picture pieces ${i - 1}/${i} do not meet`);
 }
 {
-  const [field] = ARCHIVE_PICTURE;
-  if (field.src < ARCHIVE.field.from || field.src > ARCHIVE.front.from) throw new Error("the match cut does not land on the field wide");
-  if (field.src + (field.to - field.from) / FPS > ARCHIVE.front.to) throw new Error("the first piece runs past the front shot");
+  const [pa, pb] = ARCHIVE_PICTURE;
+  const half = 0.5 / ARCHIVE.fps; // half an archive frame
+  if (pa.src < ARCHIVE.field.from || pa.src > ARCHIVE.front.from) throw new Error("the match cut does not land on the field wide");
+  if (pa.src + (pa.to - 1 - pa.from) / FPS > ARCHIVE.join - half) throw new Error("piece A's last frame is not the shot before the archive's cut");
+  if (pb.src < ARCHIVE.join + half) throw new Error("piece B's first frame is not the shot after the archive's cut");
 }
 /** The first film frame that shows the archive's front shot. */
 export const FRONT_FRAME = Math.ceil(at(B.match) + (ARCHIVE.front.from - ARCHIVE_PICTURE[0].src) * FPS - 1e-6);
 
 // ------------------------------------------------------------------ the song
 // Lowpass cutoff (Hz) and gain (dB) through the film, interpolated (cutoff on a log scale).
-// Dry when the cutoff is ≥ 18 kHz. Sixth version: the song whole from its first beat (JIN: the
-// opening must not drag), to the cut. On the cut the song's fill bar is silenced (the drum stops
-// dead, his voice alone); on its next bar (song beat 188) it comes back muffled under his voice;
-// from there as the fourth version.
+// Dry when the cutoff is ≥ 18 kHz. Seventh version, the new song whole from its first beat: open
+// to the war; muffled for the black (beats 62–64: the song runs straight into its chorus there,
+// so the film makes the gap); open again from the chorus to the cut. On the cut the bar where the
+// song's sung chorus would come in is silenced (his voice alone); on the next bar it comes back
+// muffled under his voice, opens up a little through the song's drumless part and its build, and
+// stops for the song's own stop bar, where only his seventh shout is left.
 export const MUSIC = {
-  file: "merdeka/song.mp3",
+  file: SONG_FILE,
   filter: [
     { t: 0, hz: 20000, db: 0 },
+    { t: tOf(B.black) - 0.01, hz: 20000, db: 0 },
+    { t: tOf(B.black), hz: 300, db: -6 },
+    { t: tOf(B.exam) - 0.004, hz: 300, db: -6 },
+    { t: tOf(B.exam), hz: 20000, db: 0 },
     { t: tOf(B.match) - 0.01, hz: 20000, db: 0 },
     { t: tOf(B.match), hz: 20000, db: -80 },
     { t: tOf(B.match + 4) - 0.004, hz: 320, db: -80 },
@@ -290,11 +316,11 @@ const SHOT_WHAT: Record<string, string> = {
   seven: "第七个亮起金光：7",
   spire: "1920：从英国的尖塔摇下来，落到他身上",
   lamp: "台灯，书一拍一本往上堆",
-  gate: "第一次 Drop：剑桥大门打开（闪白）",
+  gate: "剑桥大门打开，他穿着袍子走出来",
   rain: "1938 伦敦雨夜，法律书",
   recall: "战争的消息：他合上箱子",
   searchlights: "1941：探照灯踩着拍子扫过",
-  exam: "考场：他放下笔",
+  exam: "歌的副歌冲出来（闪白）：考场，他放下笔",
   relief: "他的脸：抬头松一口气",
   razak: "1951：拉萨上门，他摇头，指向拉萨",
   refuse: "拉萨摇头，指着自己",
@@ -307,25 +333,25 @@ const SHOT_WHAT: Record<string, string> = {
   countdown: "还有 558 天",
 };
 const cueList: Cue[] = [
-  ...SHOTS.filter((s) => s.from > 0).map((s) => ({ beat: s.from, frame: at(s.from), kind: (s.from === B.gate ? "hit" : "cut") as Cue["kind"], what: SHOT_WHAT[s.id] })),
+  ...SHOTS.filter((s) => s.from > 0).map((s) => ({ beat: s.from, frame: at(s.from), kind: (s.from === B.exam ? "hit" : "cut") as Cue["kind"], what: SHOT_WHAT[s.id] })),
   ...CAPTIONS.map((c) => ({ beat: c.from, frame: at(c.from), kind: "text" as const, what: TEXT.caps[c.id].zh })),
   ...Array.from({ length: 6 }, (_, i) => ({ beat: B.sons + 2 + i, frame: at(B.sons + 2 + i), kind: "text" as const, what: `第 ${i + 1} 个儿子` })),
-  { beat: B.kick1, frame: at(B.kick1), kind: "move", what: "底鼓抽空：他低下头" },
-  { beat: B.black, frame: at(B.black), kind: "cut", what: "底鼓抽空：全黑" },
+  { beat: B.bow, frame: at(B.bow), kind: "move", what: "他低下头" },
+  { beat: B.black, frame: at(B.black), kind: "cut", what: "全黑，歌压闷两拍" },
   ...Array.from({ length: B.day0 - B.tick }, (_, i) => ({ beat: B.tick + i, frame: at(B.tick + i), kind: "hit" as const, what: `还有 ${3 - i} 天` })),
-  { beat: B.day0, frame: at(B.day0), kind: "cut", what: "0 天：1957 年 8 月 31 日" },
+  { beat: B.day0, frame: at(B.day0), kind: "cut", what: "第一个 Drop：0 天，1957 年 8 月 31 日" },
   { beat: B.date, frame: at(B.date), kind: "text", what: TEXT.theDate.zh },
   { beat: B.crowd, frame: at(B.crowd), kind: "text", what: TEXT.crowd.zh },
-  { beat: B.walk, frame: at(B.walk), kind: "cut", what: "第二次 Drop：脚步踩上舞台" },
+  { beat: B.walk, frame: at(B.walk), kind: "cut", what: "脚步踩上舞台（闪白）" },
   { beat: B.wide, frame: at(B.wide), kind: "cut", what: "全景：走向讲台" },
   { beat: B.arrive, frame: at(B.arrive), kind: "cut", what: "特写：双手搭上讲台" },
   { beat: B.name, frame: at(B.name), kind: "cut", what: "侧脸，名牌圈住他的头" },
   { beat: B.pov, frame: at(B.pov), kind: "cut", what: "他的主观视角：麦克风、讲稿、看台" },
   { beat: B.replica, frame: at(B.replica), kind: "cut", what: "突然切大全景（画的），线条一拍比一拍抖" },
-  { beat: B.match, frame: at(B.match), kind: "cut", what: "鼓点骤停：变成 1957 年的真实画面，他同时开口" },
+  { beat: B.match, frame: at(B.match), kind: "cut", what: "歌骤停：变成 1957 年的真实画面，他同时开口" },
   { beat: B.quote, frame: at(B.quote), kind: "text", what: "宣言引文" },
   { beat: B.front, frame: FRONT_FRAME, kind: "cut", what: "档案自己切到正面，名牌圈住他的头" },
-  { beat: B.readB, frame: at(B.readB), kind: "cut", what: "档案从这里起一刀不剪" },
+  { beat: B.readB, frame: JOIN, kind: "cut", what: "档案自己的切点：从这里起一刀不剪（之前在停顿里剪掉 0.25 秒）" },
   ...SHOUT_FRAME.map((f, k) => ({ beat: SHOUT_BEAT[k], frame: f, kind: "shout" as const, what: `第 ${k + 1} 声 Merdeka（原样）` })),
   { beat: B.drop, frame: at(B.drop), kind: "hit", what: "最后的大 Drop：闪白，金色新月（之后 11 角星一拍亮一个角）" },
   { beat: B.title, frame: at(B.title), kind: "text", what: TEXT.title.zh },

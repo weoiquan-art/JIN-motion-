@@ -7,10 +7,10 @@ import { Chair, Desk, DESK_TOP, DeskLamp, OpenBook, SIT, SIT_FLOOR, Sky, Window 
 // 1920–1925: he goes to England at 17 (a state scholarship), struggles with his studies, is sent
 // to a private tutor, and leaves Cambridge with a degree in 1925 (Wikipedia, "Tunku Abdul Rahman").
 // The gown is an inference; in England he is bare-headed (the songkok comes back in Kedah).
-// Sixth version:
+// Seventh version (the new song; the sixth version's lamp was 12 beats, now 8):
 //   24 spire  a grey Gothic spire; the camera tilts down the tower to him, small, at its foot
-//   32 lamp   a desk under a lamp at night: a book lands on the pile each beat; at 40 his head goes down
-//   44 gate   the first drop: the doors of the college gateway open, he walks out in a gown
+//   32 lamp   a desk under a lamp at night: a book lands on the pile each beat; at 38 his head goes down
+//   40 gate   the doors of the college gateway open, he walks out in a gown
 
 // ------------------------------------------------------------------ 24 England: down the spire to him
 // A grey Gothic tower and spire under an English sky (no college in particular); the camera tilts
@@ -175,16 +175,16 @@ const lamp: Shot = (t) => {
   const hy = 1130;
   const top = hy + DESK_TOP * S;
   const floor = hy + SIT_FLOOR * S;
-  // sixth version: a book lands on the pile on every beat, 1 to 7 (two there at the start, nine
-  // by beat 7), each dropping over the last fifth of the beat before, so it hits on the beat (the
-  // thud in the mix); on the song's kick-out (beat 8) his head goes down and stays down
-  const landed = Math.min(9, 2 + Math.max(0, Math.floor(t.lb)));
+  // a book lands on the pile on every beat, 1 to 5 (two there at the start, seven by beat 5),
+  // each dropping over the last fifth of the beat before, so it hits on the beat (the thud in the
+  // mix); on beat 6 his head goes down and stays down for the last two beats
+  const landed = Math.min(7, 2 + Math.max(0, Math.floor(t.lb)));
   const frac = t.lb - Math.floor(t.lb);
-  const dropping = t.lb >= 0 && t.lb < 7 && frac >= 0.78;
+  const dropping = t.lb >= 0 && t.lb < 5 && frac >= 0.78;
   const nb = landed + (dropping ? 1 : 0);
   const fresh = dropping ? 1 - easeIn((frac - 0.78) / 0.22) : 0;
-  const down = easeOut(inv(8, 8.45, t.lb));
-  const rub = Math.sin(inv(4.5, 6.5, t.lb) * Math.PI);
+  const down = easeOut(inv(6, 6.45, t.lb));
+  const rub = Math.sin(inv(3, 5, t.lb) * Math.PI);
   let yy = 0;
   const pile = Array.from({ length: nb }).map((_, i) => {
     const h = 6 + 4 * hash(1 + i);
@@ -269,7 +269,7 @@ const Gatehouse: React.FC<{ fill: string; hi: string }> = ({ fill, hi }) => (
 const gate: Shot = (t) => {
   const S = 1.5;
   const cyc = walkSpeed();
-  // sixth version (8 beats, the first drop): the doors swing open on the beat, he walks out of the
+  // 8 beats: the doors swing open on the beat, he walks out of the
   // arch and on to the right, a stride every two beats; the camera rises
   const open = easeOut(clamp(t.lb / 0.7));
   const dist = (t.lb - 0.6) / 2;

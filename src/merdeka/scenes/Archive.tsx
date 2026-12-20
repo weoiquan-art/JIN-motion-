@@ -13,13 +13,15 @@ import { ARCHIVE_PICTURE, B, BUILD, FRONT_FRAME, type PicturePiece, SHOUT_FRAME 
 // space around it: date and place, the clause of the proclamation he is reading, his last
 // line, and a counter for the seven "Merdeka!", which stamps on the frame each shout starts
 // (the shouts are not moved: they land where 1957 put them).
-// Sixth version: the cut (beat 184) is on the archive's own wide of the stadium (47.2 s), which
-// the drawn wide before it matches line for line; he speaks 0.15 s after it; the archive itself
-// cuts to him at the lectern from the front 1.24 s later (FRONT_FRAME), where the name ring
-// comes back round his head (Merdeka.tsx) and the date and place pop in; from beat 197 the film
-// runs unbroken, picture and sound, to the drop.
-// The build (beats 212–252): the window pushes in, its glow grows with every shout, it flickers
-// with the snare roll, and from beat 252 everything around it goes black.
+// The cut (beat 160 in the seventh version) is on the archive's own wide of the stadium (47.2 s),
+// which the drawn wide before it matches line for line; he speaks 0.15 s after it; the archive
+// itself cuts to him at the lectern from the front 1.24 s later (FRONT_FRAME), where the name ring
+// comes back round his head (Merdeka.tsx) and the date and place pop in. Seventh version: his
+// reading is whole; from beat 185.2 (the archive's own cut in the pause before his last phrase,
+// 0.25 s left out there) the film runs unbroken, picture and sound, to the drop.
+// The build (from the first cheer, beat 190.5, to beat 224): the window pushes in, its glow grows
+// with every shout, it flickers with the snare roll (beats 212–224), and from beat 224 (the song's
+// own stop bar) everything around it goes black.
 
 const shoutIndex = (s: number) => SHOUT_FRAME.reduce((k, f, i) => (s >= f - 0.75 ? i : k), -1);
 

@@ -1,5 +1,6 @@
 import React from "react";
 import { clamp, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
+import { FPB } from "../beat.ts";
 import { Face } from "../face";
 import { SERIF } from "../fonts";
 import { OTHER, Person, TUNKU } from "../person";
@@ -224,7 +225,7 @@ const sons: Shot = (t) => {
           <Son key={i} i={i} />
         ))}
         {SONS.slice(0, 6).map((_, i) => (
-          <Count key={i} i={i} t={(t.lb - 2 - i) * 14.516} />
+          <Count key={i} i={i} t={(t.lb - 2 - i) * FPB} />
         ))}
       </View>
     </g>
@@ -246,7 +247,7 @@ const seven: Shot = (t) => {
         {SONS.slice(0, 6).map((_, i) => (
           <Count key={i} i={i} t={99} />
         ))}
-        <Count i={6} t={t.lb * 14.516} size={230} dy={60} />
+        <Count i={6} t={t.lb * FPB} size={230} dy={60} />
       </View>
     </g>
   );

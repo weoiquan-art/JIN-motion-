@@ -1,6 +1,6 @@
 import React from "react";
 import { clamp, easeInOut, easeOut, hash, inv, lerp, whip } from "../../postcode/anim.ts";
-import { at, FPB } from "../beat.ts";
+import { at, beatOf } from "../beat.ts";
 import { Face } from "../face";
 import { C, WIN, WIN_H } from "../style.ts";
 import { B } from "../timeline.ts";
@@ -258,7 +258,7 @@ const Mic: React.FC<{ x: number; y: number; r: number }> = ({ x, y, r }) => (
   </g>
 );
 export const PovShot: React.FC<{ s: number }> = ({ s }) => {
-  const lb = s / FPB - B.pov;
+  const lb = beatOf(s) - B.pov;
   const push = easeInOut(inv(0, 4, lb));
   return (
     <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -465,7 +465,7 @@ const Replica: React.FC = () => {
 };
 
 export const ReplicaShot: React.FC<{ s: number }> = ({ s }) => {
-  const lb = s / FPB - B.replica;
+  const lb = beatOf(s) - B.replica;
   // the lines boil: a new pattern every 2 frames, harder each beat
   const scale = [1.6, 3.4, 6.5, 11][Math.min(3, Math.max(0, Math.floor(lb)))];
   const seed = Math.floor(s / 2);

@@ -7,9 +7,10 @@ import { Glow, Lin, Palm, Rad, type Shot } from "./kit";
 // pushes down the peninsula through Kedah; Penang is bombed on 11 December. He is in Kedah.
 // Sixth version, one shot (the fifth version's telephone, road, father, office, rice and door are
 // gone): searchlights snap to a new angle on every beat over a kampung at night, planes crossing,
-// fires on the horizon; he stands in the yard looking up. On the song's kick-out (beat 72) the
-// picture goes black for the last bar, the card alone. The picture is staging.
-//   64 searchlights
+// fires on the horizon; he stands in the yard looking up. Seventh version (8 beats, 12 before): on
+// beat 62 the picture goes black for the last two beats, the card alone (the mix muffles the song
+// there, timeline.ts MUSIC). The picture is staging.
+//   56 searchlights
 
 const HORIZON = 1180;
 const GROUND = 1290;
@@ -45,9 +46,9 @@ const House: React.FC<{ x: number; k: number }> = ({ x, k }) => (
 );
 
 const searchlights: Shot = (t) => {
-  if (t.lb >= 8) return <rect x={0} y={0} width={1080} height={1920} fill="#000" />;
-  // the fires on the horizon flare on beats 2, 5 and 7
-  const flare = [2, 5, 7].reduce((acc, k) => Math.max(acc, t.lb >= k ? Math.exp(-(t.lb - k) * 2.4) : 0), 0);
+  if (t.lb >= 6) return <rect x={0} y={0} width={1080} height={1920} fill="#000" />;
+  // the fires on the horizon flare on beats 2, 4 and 5 (the bombs in the mix)
+  const flare = [2, 4, 5].reduce((acc, k) => Math.max(acc, t.lb >= k ? Math.exp(-(t.lb - k) * 2.4) : 0), 0);
   // the picture shakes a little with each flare
   const shake = 6 * flare * Math.sin(t.s * 2.1);
   return (
@@ -87,8 +88,8 @@ const searchlights: Shot = (t) => {
           ))}
         </g>
         {/* two planes crossing high up */}
-        <Plane x={lerp(-120, 1220, t.lb / 8)} y={430} k={1.1} />
-        <Plane x={lerp(-260, 1100, t.lb / 8)} y={560} k={0.8} />
+        <Plane x={lerp(-120, 1220, t.lb / 6)} y={430} k={1.1} />
+        <Plane x={lerp(-260, 1100, t.lb / 6)} y={560} k={0.8} />
         {/* the treeline and the kampung */}
         <path d={`M -40 ${HORIZON + 30} ${Array.from({ length: 24 })
           .map((_, i) => `L ${-40 + i * 50} ${HORIZON - 20 - 50 * hash(i * 2.3)}`)

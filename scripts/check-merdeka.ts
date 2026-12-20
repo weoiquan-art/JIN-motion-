@@ -1,27 +1,29 @@
-// Self-check for the Merdeka film (sixth version):
+// Self-check for the Merdeka film (seventh version, the new song):
 //   npm run check:merdeka                     → out/merdeka.mp4
 //   npm run check:merdeka -- public/audio/merdeka.wav   (sound only)
 //  [1] loudness and true peak (−14 LUFS, ≤ −1.5 dBTP)
-//  [2] the song's beat in the film where it plays open: from the first frame to the cut into the
-//      real film, but for its two kick-outs (beats 40–43, 72–75) and its silent bar (152–155);
-//      after the last drop. The song plays once through, film bar n on song bar n (beat.ts
-//      SONG_BARS), so there should be no splices; any there are, are checked as before
-//  [3] the three drops: beat 44 (the college gate), 156 (the walk onto the stage), 256 (the crescent)
+//  [2] the song's beat in the film where it plays open: from the first frame to the war's black
+//      (beat 62), the chorus to day 0, day 0 to the cut, after the last drop. The song plays once
+//      through from its first hit, no splices (beat.ts: its beats measured, anchors in between)
+//  [3] the song's three big hits: beat 64 (its chorus, out of the black: the exam), 128 (its first
+//      drop: day 0), 228 (the last drop: the crescent)
 //  [4] the archive where the timeline puts it: nothing of it before the cut into the real film
-//      (JIN: his voice must not be heard early), his first word 0.15 s after the cut (piece A),
-//      then piece B: his third phrase, his last line, the cheer and the seven "Merdeka!" exactly
-//      where 1957 put them (unbroken; how far each shout is from a beat)
+//      (JIN: his voice must not be heard early); piece A: his first word 0.15 s after the cut, his
+//      second and third phrases; piece B (0.25 s of the pause before it left out): his last line,
+//      the cheer and the seven "Merdeka!" exactly where 1957 put them (unbroken; how far each
+//      shout is from a beat)
 //  [5] his voice over the music and the build (voice band 800 Hz–3 kHz)
-//  [6] the build: the music and the build louder bar by bar, then silent from beat 252
+//  [6] the build: the music and the build louder bar by bar from the first bar line after the
+//      cheer, then silent from beat 224 (the song's own stop bar)
 //  [7] picture: each planned cut, each shout's punch and the drop show on their frames
 //  [8] the sounds of his life (made in the mix script or CC0) against the music under them
 // Stems from `npm run audio:merdeka` (public/merdeka/stems/, not committed).
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { FPS, P, SAMPLE_RATE as SR, SPLICES, tOf } from "../src/merdeka/beat.ts";
+import { beatAt, BPM, FPS, SAMPLE_RATE as SR, tOf } from "../src/merdeka/beat.ts";
 import { ARCHIVE } from "../src/merdeka/archive.ts";
-import { B, CUES, DUCK, DURATION, filmOf, MUSIC, SHOUT_BEAT, SHOUT_T } from "../src/merdeka/timeline.ts";
+import { B, CUES, DUCK, DURATION, filmOf, filmOfA, SHOUT_BEAT, SHOUT_T, TRIM } from "../src/merdeka/timeline.ts";
 import { onsetRatio } from "./postcode/onset.ts";
 
 const file = process.argv[2] ?? "out/merdeka.mp4";
@@ -134,49 +136,29 @@ console.log("\n[1] 响度 / Loudness");
   if (!(tp <= -1.5)) fail(`true peak ${fmt(tp)}`);
 }
 
-// the song's low-pass cutoff at a film time (as the mix script interpolates MUSIC.filter)
-const cutoffAt = (t: number) => {
-  const K = MUSIC.filter;
-  if (t <= K[0].t) return K[0].hz;
-  for (let i = 1; i < K.length; i++) if (t <= K[i].t) return Math.exp(Math.log(K[i - 1].hz) + (Math.log(K[i].hz) - Math.log(K[i - 1].hz)) * ((t - K[i - 1].t) / Math.max(1e-9, K[i].t - K[i - 1].t)));
-  return K[K.length - 1].hz;
-};
 const musicRatio = onsetRatio(music, SR);
-console.log("\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (60/124 s), where it plays open");
+console.log(`\n[2] 歌的拍子 / The song's strong attacks vs. the film's beats (${BPM.toFixed(2)} BPM, the intro a little slower), where it plays open`);
 for (const [name, b0, b1] of [
-  ["the window to the lamp", 1, B.kick1],
-  ["the gate to 1941", B.gate, B.black],
-  ["1949 to the last days", B.exam, B.quiet],
-  ["the walk to the cut", B.walk, B.match - 1],
+  ["the window to the war", 1, B.black],
+  ["the chorus to day 0", B.exam, B.day0],
+  ["day 0 to the cut", B.day0, B.match],
   ["after the last drop", B.drop, B.end - 4],
 ] as const) {
   const offs: number[] = [];
   for (let b = b0; b < b1; b += 0.5) {
     const a = attackNear(musicRatio, tOf(b) * 1000, 30);
-    // the song is a squashed rip: its kicks' clicks are 8–13 dB attacks, not the 12+ of a clean file
-    if (a.db >= 8) offs.push(a.ms - tOf(b) * 1000);
+    // the song is mastered loud (−8.6 LUFS): outside its first drop few attacks reach 8 dB, so 6
+    if (a.db >= 6) offs.push(a.ms - tOf(b) * 1000);
   }
   offs.sort((p, q) => p - q);
   const med = offs[Math.floor(offs.length / 2)];
   console.log(`  ${name.padEnd(20)} beats ${b0}–${b1}: ${offs.length} attacks, median ${sgn(med)} ms, 10–90 % ${sgn(offs[Math.floor(offs.length * 0.1)])} … ${sgn(offs[Math.floor(offs.length * 0.9)])} ms`);
   if (!(Math.abs(med) <= 8)) fail(`song off the film's beat ${name}`);
 }
-console.log(SPLICES.length ? "  splices (the song's hit on the bar line after each; a 6 ms crossfade ends 2 ms before it):" : "  splices: none (the song plays once through, bar for bar)");
-for (const b of SPLICES) {
-  const t = tOf(b);
-  const hz = cutoffAt(t);
-  const mmss = `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
-  if (hz < 18000) {
-    console.log(`    beat ${String(b).padStart(3)}  ${t.toFixed(2).padStart(6)} s (${mmss})  under a ${Math.round(hz)} Hz low-pass: not measurable`);
-    continue;
-  }
-  const a = attackNear(musicRatio, t * 1000, 30);
-  console.log(`    beat ${String(b).padStart(3)}  ${t.toFixed(2).padStart(6)} s (${mmss})  hit ${sgn(a.ms - t * 1000)} ms (${fmt(a.db)} dB)`);
-  if (Math.abs(a.ms - t * 1000) > 10 || a.db < 8) fail(`splice at beat ${b}: no hit on the bar line`);
-}
+console.log("  splices: none (the song plays once through from its first hit)");
 
-console.log("\n[3] Drop / The three drops");
-for (const b of [B.gate, B.walk, B.drop]) {
+console.log("\n[3] Drop / The song's three big hits: its chorus out of the black, its first drop, the last drop");
+for (const b of [B.exam, B.day0, B.drop]) {
   const a = attackNear(musicRatio, tOf(b) * 1000, 40);
   console.log(`  beat ${b} at ${fmt(tOf(b), 3)} s: the song's hit ${sgn(a.ms - tOf(b) * 1000)} ms (${fmt(a.db)} dB)`);
   if (Math.abs(a.ms - tOf(b) * 1000) > 10) fail(`drop on beat ${b} off by ${fmt(a.ms - tOf(b) * 1000)} ms`);
@@ -195,20 +177,23 @@ console.log("\n[4] 档案的位置 / The archive where the timeline puts it");
   const rd = findIn(src, ARCHIVE.readA.voice, archive, tOf(B.match) + (ARCHIVE.readA.voice - ARCHIVE.readA.from), 0.4);
   console.log(`  his first word ${fmt((ARCHIVE.readA.voice - ARCHIVE.readA.from) * 1000, 0)} ms after the cut (piece A): ${sgn(rd.ms, 2)} ms (match ${fmt(rd.r, 3)})`);
   if (!(Math.abs(rd.ms) <= 1) || rd.r < 0.9) fail("his first word is not where the cut needs it");
-  // piece B, unbroken from his third phrase to the seventh answer
-  const marks: [string, number][] = [
-    ["his third phrase", ARCHIVE.readB.voice],
-    ["his last line", ARCHIVE.lastLine.from],
-    ["the first cheer", ARCHIVE.cheer],
-    ...ARCHIVE.shouts.map((t, k) => [`shout ${k + 1}`, t] as [string, number]),
-    ["the seventh answer", ARCHIVE.seventhAnswer],
+  // the rest of piece A (his second and third phrases), then piece B unbroken from his last line
+  // to the seventh answer
+  console.log(`  between the pieces, in the pause before his last line: ${fmt(TRIM * 1000, 0)} ms of the archive left out`);
+  const marks: [string, number, (t: number) => number][] = [
+    ["his second phrase", ARCHIVE.phrases[1][0], filmOfA],
+    ["his third phrase", ARCHIVE.phrases[2][0], filmOfA],
+    ["his last line", ARCHIVE.lastLine.from, filmOf],
+    ["the first cheer", ARCHIVE.cheer, filmOf],
+    ...ARCHIVE.shouts.map((t, k) => [`shout ${k + 1}`, t, filmOf] as [string, number, (t: number) => number]),
+    ["the seventh answer", ARCHIVE.seventhAnswer, filmOf],
   ];
-  for (const [name, t] of marks) {
-    const m = findIn(src, t, archive, filmOf(t));
-    const fb = filmOf(t) / P;
+  for (const [name, t, film] of marks) {
+    const m = findIn(src, t, archive, film(t));
+    const fb = beatAt(film(t));
     const k = ARCHIVE.shouts.indexOf(t as (typeof ARCHIVE.shouts)[number]);
-    const beatNote = k >= 0 ? `  beat ${fmt(SHOUT_BEAT[k], 2)}, ${sgn((fb - Math.round(fb)) * P * 1000, 0)} ms from beat ${Math.round(fb)}` : `  beat ${fmt(fb, 2)}`;
-    console.log(`  ${name.padEnd(18)} archive ${fmt(t, 2)} s → film ${fmt(filmOf(t), 3)} s: ${sgn(m.ms, 2)} ms (match ${fmt(m.r, 3)})${beatNote}`);
+    const beatNote = k >= 0 ? `  beat ${fmt(SHOUT_BEAT[k], 2)}, ${sgn((film(t) - tOf(Math.round(fb))) * 1000, 0)} ms from beat ${Math.round(fb)}` : `  beat ${fmt(fb, 2)}`;
+    console.log(`  ${name.padEnd(18)} archive ${fmt(t, 2)} s → film ${fmt(film(t), 3)} s: ${sgn(m.ms, 2)} ms (match ${fmt(m.r, 3)})${beatNote}`);
     if (!(Math.abs(m.ms) <= 1) || m.r < 0.9) fail(`${name} moved (${fmt(m.ms, 2)} ms, match ${fmt(m.r, 3)})`);
   }
   // unbroken: the gaps between the shouts are the original ones
@@ -224,17 +209,17 @@ console.log("\n[4] 档案的位置 / The archive where the timeline puts it");
 
 console.log("\n[5] 人声清楚 / His voice band over the music and the build (800 Hz–3 kHz)");
 {
-  const band = (x: Float32Array) => {
-    const lo = biquad(x, 800, "lp");
-    const hi = biquad(x, 3000, "hp");
-    return x.map((v, i) => v - lo[i] - hi[i]);
-  };
+  // a real band-pass: 800 Hz high-pass, then 3 kHz low-pass (each 24 dB/octave). Up to the sixth
+  // version this was x − LP800(x) − HP3000(x), which does not cancel (the phases differ): it let
+  // 400 Hz through at +2 dB, 200 Hz at −4, 8 kHz at −1 (2026-12-20, measured on tones), so it
+  // measured nearly the whole spectrum but the deep bass
+  const band = (x: Float32Array) => biquad(biquad(x, 800, "hp"), 3000, "lp");
   const vb = band(archive);
   const mb = band(bed);
   const a0 = tOf(B.match) + (ARCHIVE.readA.voice - ARCHIVE.readA.from);
   const spans: [string, number, number][] = [
     ["reading A", a0, a0 + (ARCHIVE.readA.voiceEnd - ARCHIVE.readA.voice)],
-    ["reading B", filmOf(ARCHIVE.readB.voice), filmOf(ARCHIVE.lastLine.to)],
+    ["last line", filmOf(ARCHIVE.readB.voice), filmOf(ARCHIVE.lastLine.to)],
     ...SHOUT_T.map((t, k) => [`shout ${k + 1}`, t, t + 1.0] as [string, number, number]),
   ];
   let worst = Infinity;
@@ -251,7 +236,7 @@ console.log("\n[6] 蓄力 / The build: music + build per bar (outside the ducks)
   const inDuck = (t: number) => SHOUT_T.some((T) => t > T - DUCK.before && t < T + DUCK.hold + DUCK.release);
   const bars: number[] = [];
   const row: string[] = [];
-  for (let b = B.cheer; b < B.mute; b += 4) {
+  for (let b = Math.ceil(B.cheer / 4) * 4; b < B.mute; b += 4) {
     const v = rmsDb(bed, tOf(b), tOf(b + 4), inDuck);
     bars.push(v);
     row.push(`${b}: ${fmt(v)}`);
@@ -298,7 +283,7 @@ console.log("\n[8] 生平段的声音 / The sounds of his life against the music
   for (const e of life) {
     const a = Math.max(0, e.t);
     const d = rmsDb(sfx, a, a + e.dur) - rmsDb(music, a, a + e.dur);
-    console.log(`  beat ${fmt(a / P, 1).padStart(5)}  ${sgn(d)} dB  ${e.name}`);
+    console.log(`  beat ${fmt(beatAt(a), 1).padStart(5)}  ${sgn(d)} dB  ${e.name}`);
   }
   console.log("  (a sound above the music, or within a few dB of it in its own band, should be heard; nobody has listened)");
 }

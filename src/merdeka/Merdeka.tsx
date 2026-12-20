@@ -23,11 +23,15 @@ import { B, FRONT_FRAME } from "./timeline.ts";
 // → 歌停的那一小节对位剪辑进 1957 年真实的大全景，他开口 → 档案自己切到正面，名牌再圈住他 →
 // 宣读、七声原样 → 蓄力 → 第七声的回应上最后的大 Drop → 1957 年国旗的新月和 11 角星。时间都在
 // timeline.ts；画面里的字在 content.ts；字幕语言是这个 composition 的 `lang` 参数（Root.tsx 默认 "zh"）。
+// 第七版（2026-12-20）：换成 JIN 给的新歌（beat.ts），画面照第六版，只把拍点排到新歌上：歌的大副歌
+// 冲出来是考场（全黑之后闪白），歌的第一个 Drop 是第 0 天，带人声的副歌该进来的那一拍压成静音、切
+// 真片，歌自己停的那一小节只剩第七声，最后的大 Drop 是群众第七次回应。
 
-// short white flashes: the first drop (the college gate), day 0, the second drop (his first step on
-// the stage), the hard cut to the drawn wide, the cut to the real film, the last drop
+// short white flashes: the song's chorus out of the war's black (the exam), day 0 (the song's first
+// drop), his first step on the stage, the hard cut to the drawn wide, the cut to the real film, the
+// last drop
 const FLASHES: [number, number][] = [
-  [B.gate, 0.3],
+  [B.exam, 0.3],
   [B.day0, 0.7],
   [B.walk, 0.3],
   [B.replica, 0.25],
@@ -46,10 +50,10 @@ const Flash: React.FC = () => {
 };
 
 // A warm glow from the edges on every beat where the music drives the picture (downbeats brighter):
-// the first drop up to the war, the election to the donation, the signing to day 0, his walk on the
-// stage (the second drop), and the ending.
+// the first bars of the song's chorus (the exam, his relief), the election, the signing to day 0,
+// his walk on the stage, and the ending.
 const GLOW: [number, number, number][] = [
-  [B.gate, B.war, 0.16],
+  [B.exam, B.razak, 0.16],
   [B.alliance, B.donation, 0.16],
   [B.pen, B.day0, 0.18],
   [B.walk, B.arrive, 0.14],
@@ -86,7 +90,7 @@ const StadiumText: React.FC = () => {
   );
 };
 
-// His name, twice (sixth version): round his drawn head in the profile shot (beats 174–176), then
+// His name, twice (sixth version): round his drawn head in the profile shot (beats 150–152), then
 // round his real head when the archive cuts to the front shot (FRONT_FRAME, measured on the film:
 // NEXT.md) for about seven beats. JIN, second version: the line seemed to point at the aide in
 // white; so a ring goes round his head, and the line leaves the ring on his side, up to the label

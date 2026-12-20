@@ -21,6 +21,12 @@
 // in two pieces: A from the pause before his first word, cut in the pause after the first phrase;
 // B from the pause before the third phrase, unbroken to the end of the seventh answer (the second
 // phrase, 53.20–56.86, is left out, 3.85 s).
+// Seventh version (2026-12-20, the new song): the reading is whole again. Piece A runs from the
+// pause before his first word through his third phrase; piece B from the same pause before his
+// last phrase, unbroken to the end of the seventh answer. Between them 0.25 s is left out (the
+// exact amount comes from the song's clock, timeline.ts), inside the 0.8 s pause before his last
+// phrase: the picture changes pieces on the archive's own cut there (61.52 s), the sound with a
+// short crossfade a little later in the same pause.
 // No React here: the mix and the self-check (Node) import it.
 
 export const ARCHIVE = {
@@ -43,10 +49,12 @@ export const ARCHIVE = {
   narratorOut: 46.4,
   /** His reading: four phrases, the last one the proclamation's closing line. */
   voice: 47.35,
-  /** His reading, piece A: from the pause before his first word to the pause after "… berdaulat". */
-  readA: { from: 47.2, voice: 47.35, voiceEnd: 52.65, to: 53.1 },
-  /** Piece B runs on unbroken from here (the pause before 57.59) to the end of the seventh answer. */
-  readB: { from: 56.95, voice: 57.59 },
+  /** His reading, piece A: from the pause before his first word, through his third phrase, its sound to the middle of the pause after it. */
+  readA: { from: 47.2, voice: 47.35, voiceEnd: 61.53, to: 61.9 },
+  /** Piece B: from that pause (where exactly comes from the clock) to the end of the seventh answer; his last phrase starts here. */
+  readB: { voice: 62.34 },
+  /** The archive's own cut inside that pause: the picture goes from piece A to piece B on it. */
+  join: 61.52,
   phrases: [
     [47.35, 52.65],
     [53.2, 56.86],

@@ -9,12 +9,12 @@ import { SIT, Window } from "./sets";
 // Temple's 2013 list for 1924 and 1949). He passes the Bar in London at 45 (the exam room is an
 // inference). 1951: Abdul Razak comes to his house to ask him to lead UMNO; he declines, says Razak
 // should do it; Razak says he is too young; he agrees (Wikipedia, citing Miller 1959, no page:
-// weak, see the case notes). Sixth version:
-//   76 exam     the exam hall from above; his pen goes down on beat 78
-//   80 relief   his face: the head comes up, the smile grows
-//   84 razak    his front room at night, Razak at the door; he shakes his head, points at Razak
-//   92 refuse   over his shoulder: Razak shakes his head, points at himself
-//   96 nod      his face: a beat, then he nods
+// weak, see the case notes). Sixth version, at the seventh version's beats:
+//   64 exam     the song's chorus: the exam hall from above; his pen goes down on beat 66
+//   68 relief   his face: the head comes up, the smile grows
+//   72 razak    his front room at night, Razak at the door; he shakes his head, points at Razak
+//   80 refuse   over his shoulder: Razak shakes his head, points at himself
+//   84 nod      his face: a beat, then he nods
 
 // ------------------------------------------------------------------ 284 the exam hall, from above
 const Candidate: React.FC<{ x: number; y: number; k: number; pen: number; gold?: boolean; sit?: number }> = ({ x, y, k, pen, gold, sit = 0 }) => {
@@ -38,7 +38,7 @@ const Candidate: React.FC<{ x: number; y: number; k: number; pen: number; gold?:
 };
 
 const exam: Shot = (t) => {
-  // sixth version, 4 beats: the camera comes down to him; his pen goes down on beat 2 (film beat 78)
+  // sixth version, 4 beats: the camera comes down to him; his pen goes down on beat 2 (film beat 66)
   const done = easeInOut(inv(1.6, 2, t.lb));
   const pace = (t.lb / 12) * 1.6;
   return (

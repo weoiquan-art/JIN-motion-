@@ -1,10 +1,12 @@
 import { clamp, easeInOut, inv, whip } from "../../postcode/anim.ts";
+import { FPB } from "../beat.ts";
 import { camAt, Glow, Hand, Rad, type Shot, View } from "./kit";
 
 // 1955 (Wikipedia, "1955 Malayan general election", "Alliance Party (Malaysia)"): UMNO, the MCA
 // and the MIC stand together as the Alliance; on 27 July it wins 51 of the 52 seats.
-// Sixth version, one shot (the fifth version's drive, radio, Baling school and table are gone):
-//   100 alliance  three hands land one on another, a beat each (his, with the gold rim, on top;
+// Sixth version, one shot (the fifth version's drive, radio, Baling school and table are gone),
+// at the seventh version's beat:
+//   88 alliance  three hands land one on another, a beat each (his, with the gold rim, on top;
 //                 the skin tones and sleeves are staging);
 //                 the camera rises to the 52 seats, which light up on the beats, 51 of them gold
 
@@ -59,7 +61,7 @@ const alliance: Shot = (t) => {
         <Glow id="el-gold" x={540} y={1860} rx={420} ry={200} opacity={0.25 + 0.5 * Math.exp(-Math.max(0, t.lb - 2) * 2.5) * clamp(inv(1.9, 2.05, t.lb))} />
         {HANDS.map((h, i) => {
           if (t.lb < h.beat - 0.4) return null;
-          const k = whip((t.lb - h.beat) * 14.516, 0.6, 6);
+          const k = whip((t.lb - h.beat) * FPB, 0.6, 6);
           const slide = (1 - k) * 700 * h.dir;
           return (
             <g key={i} transform={`translate(${(h.x - slide).toFixed(1)} ${h.y}) scale(${h.dir * 1.7} 1.7) rotate(${h.ang})`}>
